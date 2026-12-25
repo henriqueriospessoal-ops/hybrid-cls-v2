@@ -1,0 +1,363 @@
+{
+  "chat_framing": {
+    "enable_thinking_disabled": true,
+    "mode": "chat_template_enable_thinking_false"
+  },
+  "cls_v2_config": {
+    "budget_bytes": 33554432,
+    "chunk_size": 1024,
+    "kv_quant_bits": 4,
+    "max_hippocampus_tokens": 512,
+    "salience_mode": "hybrid",
+    "ttt_steps": 1,
+    "zero_regex_enforced": false
+  },
+  "max_new_tokens": 24,
+  "mode": "gpu",
+  "model": "google/gemma-4-E4B-it",
+  "schema": "hybrid_cls_v2.generative_suite.v040",
+  "suites": {
+    "ruler_niah": {
+      "lengths_tested": [
+        16384,
+        32768
+      ],
+      "register_bytes_strictly_o1_flat": true,
+      "results_by_length": [
+        {
+          "cls_v2": {
+            "accuracy": 0.75,
+            "escalations": 4,
+            "exact_matches": 3,
+            "hippocampus_valid_tokens": 510,
+            "peak_vram_bytes": 26481386496,
+            "physical_tensor_bytes": 18156724,
+            "prefill_plus_materialize_ms": 34968.564,
+            "register_bytes": 18156724
+          },
+          "cls_vs_full_agreement": 0.75,
+          "context_tokens": 16384,
+          "full_kv": {
+            "accuracy": 1.0,
+            "error": null,
+            "exact_matches": 4,
+            "kv_cache_bytes": 331309216,
+            "oom": false,
+            "peak_vram_bytes": 16852909056,
+            "prefill_ms": 14236.102,
+            "status": "OK"
+          },
+          "mean_next_token_kl_nats": 2.527724,
+          "num_probes": 4,
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1337.607,
+                "normalized": "MK-84A9-431B-9508",
+                "raw_output": "MK-84A9-431B-9508",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.1,
+              "expected": "MK-84A9-431B-9508",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1447.554,
+                "normalized": "MK-84A9-431B-9508",
+                "raw_output": "MK-84A9-431B-9508"
+              },
+              "next_token_kl_nats": 0.001061,
+              "probe_id": "mk_niah_10",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1627.425,
+                "normalized": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1",
+                "raw_output": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1"
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1284.989,
+                "normalized": "MK-035A-DEE8-0977",
+                "raw_output": "MK-035A-DEE8-0977",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "MK-035A-DEE8-0977",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1373.284,
+                "normalized": "MK-035A-DEE8-0977",
+                "raw_output": "MK-035A-DEE8-0977"
+              },
+              "next_token_kl_nats": 0.000239,
+              "probe_id": "mk_niah_50",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1386.799,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1177.385,
+                "normalized": "MK-BE26-36BD-1285",
+                "raw_output": "MK-BE26-36BD-1285",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.9,
+              "expected": "MK-BE26-36BD-1285",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1286.578,
+                "normalized": "MK-BE26-36BD-1285",
+                "raw_output": "MK-BE26-36BD-1285"
+              },
+              "next_token_kl_nats": 0.000412,
+              "probe_id": "mk_niah_90",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1383.914,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "multihop_tracking",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 491.669,
+                "normalized": "VAR-ALPHA-1",
+                "raw_output": "VAR-ALPHA-1",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.52,
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1373.338,
+                "normalized": "VAL-C2C9-3E8A-EF27",
+                "raw_output": "VAL-C2C9-3E8A-EF27"
+              },
+              "next_token_kl_nats": 10.109183,
+              "probe_id": "multihop_3hop",
+              "span_retained_in_hippocampus": false,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1599.211,
+                "normalized": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\",
+                "raw_output": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\"
+              }
+            }
+          ],
+          "zero_context": {
+            "accuracy": 0.0,
+            "exact_matches": 0,
+            "memory_bytes": 0
+          }
+        },
+        {
+          "cls_v2": {
+            "accuracy": 0.5,
+            "escalations": 4,
+            "exact_matches": 2,
+            "hippocampus_valid_tokens": 507,
+            "peak_vram_bytes": 26490956288,
+            "physical_tensor_bytes": 18156724,
+            "prefill_plus_materialize_ms": 134455.936,
+            "register_bytes": 18156724
+          },
+          "cls_vs_full_agreement": 0.5,
+          "context_tokens": 32768,
+          "full_kv": {
+            "accuracy": 0.75,
+            "error": null,
+            "exact_matches": 3,
+            "kv_cache_bytes": 599744672,
+            "oom": false,
+            "peak_vram_bytes": 17599095296,
+            "prefill_ms": 66824.596,
+            "status": "OK"
+          },
+          "mean_next_token_kl_nats": 2.846495,
+          "num_probes": 4,
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 5462.06,
+                "normalized": "MK-2E28-CC8C-98B7",
+                "raw_output": "MK-2E28-CC8C-98B7",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.1,
+              "expected": "MK-2E28-CC8C-98B7",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 6084.676,
+                "normalized": "MK-2E28-CC8C-98B7",
+                "raw_output": "MK-2E28-CC8C-98B7"
+              },
+              "next_token_kl_nats": 0.002937,
+              "probe_id": "mk_niah_10",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 7882.676,
+                "normalized": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1",
+                "raw_output": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1"
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 5765.269,
+                "normalized": "MK-D0B8-19A4-8E29",
+                "raw_output": "MK-D0B8-19A4-8E29",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "MK-D0B8-19A4-8E29",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 6171.556,
+                "normalized": "MK-D0B8-19A4-8E29",
+                "raw_output": "MK-D0B8-19A4-8E29"
+              },
+              "next_token_kl_nats": 0.000197,
+              "probe_id": "mk_niah_50",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 7386.56,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 5442.127,
+                "normalized": "MK-2E28-CC8C-98B7",
+                "raw_output": "MK-2E28-CC8C-98B7",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.9,
+              "expected": "MK-4CAE-7382-7920",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 5990.474,
+                "normalized": "MK-4CAE-7382-7920",
+                "raw_output": "MK-4CAE-7382-7920"
+              },
+              "next_token_kl_nats": 0.048861,
+              "probe_id": "mk_niah_90",
+              "span_retained_in_hippocampus": false,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 6890.645,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "multihop_tracking",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 2051.667,
+                "normalized": "VAR-ALPHA-1",
+                "raw_output": "VAR-ALPHA-1",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.52,
+              "expected": "VAL-B717-00DA-2646",
+              "full_kv": {
+                "available": true,
+                "exact_match": false,
+                "latency_ms": 5818.236,
+                "normalized": "MK-4CAE-7382-7920",
+                "raw_output": "MK-4CAE-7382-7920"
+              },
+              "next_token_kl_nats": 11.333984,
+              "probe_id": "multihop_3hop",
+              "span_retained_in_hippocampus": false,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 7902.271,
+                "normalized": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\",
+                "raw_output": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\"
+              }
+            }
+          ],
+          "zero_context": {
+            "accuracy": 0.0,
+            "exact_matches": 0,
+            "memory_bytes": 0
+          }
+        }
+      ],
+      "salience_mode": "hybrid",
+      "suite": "ruler_niah",
+      "zero_regex_enforced": false
+    }
+  },
+  "summary": {
+    "ruler_niah": {
+      "cls_v2_acc_by_len": {
+        "16384": 0.75,
+        "32768": 0.5
+      },
+      "full_kv_acc_by_len": {
+        "16384": 1.0,
+        "32768": 0.75
+      },
+      "register_bytes_o1_flat": true,
+      "zero_ctx_acc_by_len": {
+        "16384": 0.0,
+        "32768": 0.0
+      }
+    },
+    "suites_executed": [
+      "ruler_niah"
+    ],
+    "total_wall_seconds": 348.2
+  },
+  "timestamp_utc": "2026-12-25T16:12:07.191147+00:00"
+}

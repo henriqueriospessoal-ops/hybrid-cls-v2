@@ -1,0 +1,1408 @@
+{
+  "model": "google/gemma-4-E4B-it",
+  "context_tokens": 16384,
+  "offset_mode_ruler": "fast_tokenizer",
+  "offset_mode_code": "fast_tokenizer",
+  "hippocampus_retention_diagnostic": {
+    "ruler_16k": {
+      "mk_niah_10": true,
+      "mk_niah_50": true,
+      "mk_niah_90": true,
+      "multihop_3hop": true
+    },
+    "code_clean_16k": {
+      "logic_flip_10_verify_access": false,
+      "logic_flip_50_admin_mfa": false,
+      "exact_key_50_rate_limit": true,
+      "logic_flip_90_pqc_rust": false
+    },
+    "code_defect_16k": {
+      "logic_flip_10_verify_access": false,
+      "logic_flip_50_admin_mfa": false,
+      "exact_key_50_rate_limit": true,
+      "logic_flip_90_pqc_rust": false
+    }
+  },
+  "full_kv_baselines": {
+    "ruler_16k": {
+      "prefill_ms": 14079.94,
+      "kv_bytes": 331309216,
+      "probes": {
+        "mk_niah_10": {
+          "raw": "MK-84A9-431B-9508",
+          "norm": "MK-84A9-431B-9508",
+          "ok": true
+        },
+        "mk_niah_50": {
+          "raw": "MK-035A-DEE8-0977",
+          "norm": "MK-035A-DEE8-0977",
+          "ok": true
+        },
+        "mk_niah_90": {
+          "raw": "MK-BE26-36BD-1285",
+          "norm": "MK-BE26-36BD-1285",
+          "ok": true
+        },
+        "multihop_3hop": {
+          "raw": "VAL-C2C9-3E8A-EF27",
+          "norm": "VAL-C2C9-3E8A-EF27",
+          "ok": true
+        }
+      }
+    },
+    "code_clean_16k": {
+      "prefill_ms": 10409.54,
+      "kv_bytes": 331309216,
+      "probes": {
+        "logic_flip_10_verify_access": {
+          "raw": "True",
+          "norm": "true",
+          "ok": true
+        },
+        "logic_flip_50_admin_mfa": {
+          "raw": "False",
+          "norm": "false",
+          "ok": true
+        },
+        "exact_key_50_rate_limit": {
+          "raw": "rk_live_653c4ed661009c6b",
+          "norm": "rk_live_653c4ed661009c6b",
+          "ok": true
+        },
+        "logic_flip_90_pqc_rust": {
+          "raw": "true",
+          "norm": "true",
+          "ok": true
+        }
+      }
+    },
+    "code_defect_16k": {
+      "prefill_ms": 10418.3,
+      "kv_bytes": 331309216,
+      "probes": {
+        "logic_flip_10_verify_access": {
+          "raw": "False",
+          "norm": "false",
+          "ok": true
+        },
+        "logic_flip_50_admin_mfa": {
+          "raw": "True",
+          "norm": "true",
+          "ok": true
+        },
+        "exact_key_50_rate_limit": {
+          "raw": "rk_live_653c4ed661009c6b",
+          "norm": "rk_live_653c4ed661009c6b",
+          "ok": true
+        },
+        "logic_flip_90_pqc_rust": {
+          "raw": "false",
+          "norm": "false",
+          "ok": true
+        }
+      }
+    }
+  },
+  "sweep": [
+    {
+      "config": {
+        "name": "ttt0",
+        "ttt_steps": 0,
+        "ttt_lr": 0.003,
+        "ttt_ref_chunks": 4.0,
+        "trust_region": 0.15
+      },
+      "raw_flips_detected": 0,
+      "e2e_flips_detected": 3,
+      "code_mean_kl_nats": 1.17994,
+      "tasks": {
+        "ruler_16k": {
+          "prefill_plus_mat_ms": 13825.39,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1233,
+          "raw_accuracy": 1.0,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 0.355881,
+          "ttt_meta": {
+            "ttt_steps_run": 0.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.0010366540165216358
+          },
+          "probes": [
+            {
+              "probe_id": "mk_niah_10",
+              "expected": "MK-84A9-431B-9508",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-84A9-431B-9508",
+              "cls_norm": "MK-84A9-431B-9508",
+              "cls_ok": true,
+              "e2e_norm": "MK-84A9-431B-9508",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-84A9-431B-9508",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_50",
+              "expected": "MK-035A-DEE8-0977",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-035A-DEE8-0977",
+              "cls_norm": "MK-035A-DEE8-0977",
+              "cls_ok": true,
+              "e2e_norm": "MK-035A-DEE8-0977",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-035A-DEE8-0977",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_90",
+              "expected": "MK-BE26-36BD-1285",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-BE26-36BD-1285",
+              "cls_norm": "MK-BE26-36BD-1285",
+              "cls_ok": true,
+              "e2e_norm": "MK-BE26-36BD-1285",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-BE26-36BD-1285",
+              "full_ok": true,
+              "kl_nats": 1e-06
+            },
+            {
+              "probe_id": "multihop_3hop",
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "VAL-C2C9-3E8A-EF27",
+              "cls_norm": "VAL-C2C9-3E8A-EF27",
+              "cls_ok": true,
+              "e2e_norm": "VAL-C2C9-3E8A-EF27",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "VAL-C2C9-3E8A-EF27",
+              "full_ok": true,
+              "kl_nats": 1.423522
+            }
+          ]
+        },
+        "code_clean_16k": {
+          "prefill_plus_mat_ms": 13711.9,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.5,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.135763,
+          "ttt_meta": {
+            "ttt_steps_run": 0.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.0010366535230195769
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 3.183946
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.041075
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.003057
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "true",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 1.314976
+            }
+          ]
+        },
+        "code_defect_16k": {
+          "prefill_plus_mat_ms": 13711.01,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.75,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.224116,
+          "ttt_meta": {
+            "ttt_steps_run": 0.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.0010366535230195769
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.181911
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 4.359759
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008408
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "false",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.346385
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "tr_0.15_default",
+        "ttt_steps": 1,
+        "ttt_lr": 0.003,
+        "ttt_ref_chunks": 4.0,
+        "trust_region": 0.15
+      },
+      "raw_flips_detected": 0,
+      "e2e_flips_detected": 3,
+      "code_mean_kl_nats": 1.191756,
+      "tasks": {
+        "ruler_16k": {
+          "prefill_plus_mat_ms": 35037.1,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1233,
+          "raw_accuracy": 1.0,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 0.375704,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.043647740108520246
+          },
+          "probes": [
+            {
+              "probe_id": "mk_niah_10",
+              "expected": "MK-84A9-431B-9508",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-84A9-431B-9508",
+              "cls_norm": "MK-84A9-431B-9508",
+              "cls_ok": true,
+              "e2e_norm": "MK-84A9-431B-9508",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-84A9-431B-9508",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_50",
+              "expected": "MK-035A-DEE8-0977",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-035A-DEE8-0977",
+              "cls_norm": "MK-035A-DEE8-0977",
+              "cls_ok": true,
+              "e2e_norm": "MK-035A-DEE8-0977",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-035A-DEE8-0977",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_90",
+              "expected": "MK-BE26-36BD-1285",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-BE26-36BD-1285",
+              "cls_norm": "MK-BE26-36BD-1285",
+              "cls_ok": true,
+              "e2e_norm": "MK-BE26-36BD-1285",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-BE26-36BD-1285",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "multihop_3hop",
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "VAL-C2C9-3E8A-EF27",
+              "cls_norm": "VAL-C2C9-3E8A-EF27",
+              "cls_ok": true,
+              "e2e_norm": "VAL-C2C9-3E8A-EF27",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "VAL-C2C9-3E8A-EF27",
+              "full_ok": true,
+              "kl_nats": 1.502817
+            }
+          ]
+        },
+        "code_clean_16k": {
+          "prefill_plus_mat_ms": 33714.92,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.5,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.089838,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.05691163406741757
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 3.185582
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.026518
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008409
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "true",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 1.138843
+            }
+          ]
+        },
+        "code_defect_16k": {
+          "prefill_plus_mat_ms": 33719.84,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.75,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.293674,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.05727745777637271
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.189475
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 4.591565
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008408
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "false",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.385247
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "tr_0.35",
+        "ttt_steps": 1,
+        "ttt_lr": 0.003,
+        "ttt_ref_chunks": 4.0,
+        "trust_region": 0.35
+      },
+      "raw_flips_detected": 0,
+      "e2e_flips_detected": 3,
+      "code_mean_kl_nats": 1.191756,
+      "tasks": {
+        "ruler_16k": {
+          "prefill_plus_mat_ms": 33706.81,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1233,
+          "raw_accuracy": 1.0,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 0.375704,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.043647740108520246
+          },
+          "probes": [
+            {
+              "probe_id": "mk_niah_10",
+              "expected": "MK-84A9-431B-9508",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-84A9-431B-9508",
+              "cls_norm": "MK-84A9-431B-9508",
+              "cls_ok": true,
+              "e2e_norm": "MK-84A9-431B-9508",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-84A9-431B-9508",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_50",
+              "expected": "MK-035A-DEE8-0977",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-035A-DEE8-0977",
+              "cls_norm": "MK-035A-DEE8-0977",
+              "cls_ok": true,
+              "e2e_norm": "MK-035A-DEE8-0977",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-035A-DEE8-0977",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_90",
+              "expected": "MK-BE26-36BD-1285",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-BE26-36BD-1285",
+              "cls_norm": "MK-BE26-36BD-1285",
+              "cls_ok": true,
+              "e2e_norm": "MK-BE26-36BD-1285",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-BE26-36BD-1285",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "multihop_3hop",
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "VAL-C2C9-3E8A-EF27",
+              "cls_norm": "VAL-C2C9-3E8A-EF27",
+              "cls_ok": true,
+              "e2e_norm": "VAL-C2C9-3E8A-EF27",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "VAL-C2C9-3E8A-EF27",
+              "full_ok": true,
+              "kl_nats": 1.502817
+            }
+          ]
+        },
+        "code_clean_16k": {
+          "prefill_plus_mat_ms": 33738.97,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.5,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.089838,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.05691163406741757
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 3.185582
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.026518
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008409
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "true",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 1.138843
+            }
+          ]
+        },
+        "code_defect_16k": {
+          "prefill_plus_mat_ms": 33741.83,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.75,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.293674,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.05727745777637271
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.189475
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 4.591565
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008408
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "false",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.385247
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "tr_0.50",
+        "ttt_steps": 1,
+        "ttt_lr": 0.003,
+        "ttt_ref_chunks": 4.0,
+        "trust_region": 0.5
+      },
+      "raw_flips_detected": 0,
+      "e2e_flips_detected": 3,
+      "code_mean_kl_nats": 1.191756,
+      "tasks": {
+        "ruler_16k": {
+          "prefill_plus_mat_ms": 33703.79,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1233,
+          "raw_accuracy": 1.0,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 0.375704,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.043647740108520246
+          },
+          "probes": [
+            {
+              "probe_id": "mk_niah_10",
+              "expected": "MK-84A9-431B-9508",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-84A9-431B-9508",
+              "cls_norm": "MK-84A9-431B-9508",
+              "cls_ok": true,
+              "e2e_norm": "MK-84A9-431B-9508",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-84A9-431B-9508",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_50",
+              "expected": "MK-035A-DEE8-0977",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-035A-DEE8-0977",
+              "cls_norm": "MK-035A-DEE8-0977",
+              "cls_ok": true,
+              "e2e_norm": "MK-035A-DEE8-0977",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-035A-DEE8-0977",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "mk_niah_90",
+              "expected": "MK-BE26-36BD-1285",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-BE26-36BD-1285",
+              "cls_norm": "MK-BE26-36BD-1285",
+              "cls_ok": true,
+              "e2e_norm": "MK-BE26-36BD-1285",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-BE26-36BD-1285",
+              "full_ok": true,
+              "kl_nats": 0.0
+            },
+            {
+              "probe_id": "multihop_3hop",
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "VAL-C2C9-3E8A-EF27",
+              "cls_norm": "VAL-C2C9-3E8A-EF27",
+              "cls_ok": true,
+              "e2e_norm": "VAL-C2C9-3E8A-EF27",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "VAL-C2C9-3E8A-EF27",
+              "full_ok": true,
+              "kl_nats": 1.502817
+            }
+          ]
+        },
+        "code_clean_16k": {
+          "prefill_plus_mat_ms": 33758.59,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.5,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.089838,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.05691163406741757
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 3.185582
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.026518
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008409
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "true",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 1.138843
+            }
+          ]
+        },
+        "code_defect_16k": {
+          "prefill_plus_mat_ms": 33732.05,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.75,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.293674,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.00075,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.05727745777637271
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.189475
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 4.591565
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.008408
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "false",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.385247
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "tr_0.50_boosted",
+        "ttt_steps": 1,
+        "ttt_lr": 0.01,
+        "ttt_ref_chunks": 16.0,
+        "trust_region": 0.5
+      },
+      "raw_flips_detected": 0,
+      "e2e_flips_detected": 3,
+      "code_mean_kl_nats": 1.045141,
+      "tasks": {
+        "ruler_16k": {
+          "prefill_plus_mat_ms": 33693.86,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1233,
+          "raw_accuracy": 1.0,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 0.087699,
+          "ttt_meta": {
+            "ttt_steps_run": 16.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 0.0,
+            "ttt_eff_lr": 0.01,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.3508662216480029
+          },
+          "probes": [
+            {
+              "probe_id": "mk_niah_10",
+              "expected": "MK-84A9-431B-9508",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-84A9-431B-9508",
+              "cls_norm": "MK-84A9-431B-9508",
+              "cls_ok": true,
+              "e2e_norm": "MK-84A9-431B-9508",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-84A9-431B-9508",
+              "full_ok": true,
+              "kl_nats": 1e-06
+            },
+            {
+              "probe_id": "mk_niah_50",
+              "expected": "MK-035A-DEE8-0977",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-035A-DEE8-0977",
+              "cls_norm": "MK-035A-DEE8-0977",
+              "cls_ok": true,
+              "e2e_norm": "MK-035A-DEE8-0977",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-035A-DEE8-0977",
+              "full_ok": true,
+              "kl_nats": 3e-06
+            },
+            {
+              "probe_id": "mk_niah_90",
+              "expected": "MK-BE26-36BD-1285",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "MK-BE26-36BD-1285",
+              "cls_norm": "MK-BE26-36BD-1285",
+              "cls_ok": true,
+              "e2e_norm": "MK-BE26-36BD-1285",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "MK-BE26-36BD-1285",
+              "full_ok": true,
+              "kl_nats": 7e-06
+            },
+            {
+              "probe_id": "multihop_3hop",
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "VAL-C2C9-3E8A-EF27",
+              "cls_norm": "VAL-C2C9-3E8A-EF27",
+              "cls_ok": true,
+              "e2e_norm": "VAL-C2C9-3E8A-EF27",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "VAL-C2C9-3E8A-EF27",
+              "full_ok": true,
+              "kl_nats": 0.350786
+            }
+          ]
+        },
+        "code_clean_16k": {
+          "prefill_plus_mat_ms": 29464.31,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.5,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 0.909525,
+          "ttt_meta": {
+            "ttt_steps_run": 10.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 6.0,
+            "ttt_eff_lr": 0.01,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.41477755217756523
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 2.54021
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.014066
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.027149
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "true",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 1.056677
+            }
+          ]
+        },
+        "code_defect_16k": {
+          "prefill_plus_mat_ms": 30173.19,
+          "register_bytes": 18160820,
+          "hippocampus_valid_tokens": 1344,
+          "raw_accuracy": 0.75,
+          "e2e_accuracy": 1.0,
+          "mean_kl_nats": 1.180758,
+          "ttt_meta": {
+            "ttt_steps_run": 11.0,
+            "ttt_chunks_skipped_noise": 0.0,
+            "ttt_chunks_habituated": 5.0,
+            "ttt_eff_lr": 0.01,
+            "ttt_trust_region_clamps": 0.0,
+            "ttt_max_delta_fro_norm": 0.4206693162854797
+          },
+          "probes": [
+            {
+              "probe_id": "logic_flip_10_verify_access",
+              "expected": "False",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.181871
+            },
+            {
+              "probe_id": "logic_flip_50_admin_mfa",
+              "expected": "True",
+              "marker_retained": false,
+              "symbol_retained": false,
+              "cls_raw": "False",
+              "cls_norm": "false",
+              "cls_ok": false,
+              "e2e_norm": "true",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "true",
+              "full_ok": true,
+              "kl_nats": 4.087768
+            },
+            {
+              "probe_id": "exact_key_50_rate_limit",
+              "expected": "rk_live_653c4ed661009c6b",
+              "marker_retained": true,
+              "symbol_retained": true,
+              "cls_raw": "rk_live_653c4ed661009c6b",
+              "cls_norm": "rk_live_653c4ed661009c6b",
+              "cls_ok": true,
+              "e2e_norm": "rk_live_653c4ed661009c6b",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "rk_live_653c4ed661009c6b",
+              "full_ok": true,
+              "kl_nats": 0.024133
+            },
+            {
+              "probe_id": "logic_flip_90_pqc_rust",
+              "expected": "false",
+              "marker_retained": false,
+              "symbol_retained": true,
+              "cls_raw": "false",
+              "cls_norm": "false",
+              "cls_ok": true,
+              "e2e_norm": "false",
+              "e2e_ok": true,
+              "escalated": true,
+              "spill_reason": "CAPACITY_EXCEEDED",
+              "full_norm": "false",
+              "full_ok": true,
+              "kl_nats": 0.429259
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

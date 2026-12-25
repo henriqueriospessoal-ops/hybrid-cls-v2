@@ -7,6 +7,8 @@
 [![Rust: Pure std, forbid(unsafe_code)](https://img.shields.io/badge/Rust-pure--std%20%7C%20forbid(unsafe)-DEA584.svg)](hybrid_cls_v2/rust_fast/Cargo.toml)
 
 > **Implementation Paper:** [Compiled PDF (`paper.pdf`)](paper.pdf) · [Markdown (`paper/PAPER.md`)](paper/PAPER.md) · [LaTeX Source (`paper/paper.tex`)](paper/paper.tex) · [High-Res Figures (`assets/`)](assets/)
+>
+> **ROCm / Gemma 4 Fork:** Validação em **2× AMD Radeon RX 9060 XT (`gfx1200`)** com `ttt_steps=0` + Stage 1 v2 zero-regex (`24/24` no RULER `4k → 256K` no Gemma 4 26B-A4B `Q4_0`, registro fixo `21,92 MiB`). Veja [README_ROCM.md](README_ROCM.md) e [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md).
 
 **Constant `27.19 MiB` serving state from `4k` to `128k` tokens on a live 35B model (`Qwen4-35B-A3B`) on a single 48 GB NVIDIA L40S GPU — `100.0%` end-to-end generative parity in both Pure-Neural Zero-Regex (`salience_mode="intrinsic"`: `16/16` Legal Contracts + `16.48x` `update_diff`, `6/6` Original & Flipped French/SQL with `0%` zero-ctx on flipped, `4/4` 3-Hop `4k→64k`) and Neurosymbolic Hybrid (`salience_mode="hybrid"`: `16/16` RULER `4k→64k`, `16/16` Legal Contracts, `100%` fail-closed Code Q&A with `0` silent false passes), with `35.53 GiB ± 2.5 MiB` flat VRAM and `341.3 ms` generative query p50 (`0.951x` of Full KV).**
 

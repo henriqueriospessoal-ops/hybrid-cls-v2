@@ -1,0 +1,224 @@
+# Relatório Consolidado: Hybrid CLS-v2 no Gemma 4 (ROCm `gfx1200`)
+
+> **Resumo executivo:** Este documento consolida a adaptação, diagnóstico de limites, correção estrutural do **Stage 1 v2** (zero-regex) e validação completa do **Hybrid CLS-v2** nos modelos **Gemma 4 E4B-it (BF16)** e **Gemma 4 26B-A4B-it QAT (`Q4_0` streaming forward-only)** em **2× AMD Radeon RX 9060 XT 16 GiB (`gfx1200`, ROCm 7.1)**.
+>
+> Os três principais resultados da campanha:
+> 1. **`ttt_steps=0` (forward-only)** atingiu paridade integral com Online-TTT (`ttt_steps=1`) em acurácia e KL, com prefill **2,4× mais rápido**, eliminando a necessidade de autograd/AdamW em tempo de inferência e abrindo caminho direto para motores como `llama.cpp`.
+> 2. **Deduplicação de esqueleto de templates (Stage 1 v2, zero-regex)** eliminou o congestionamento do Hippocampus por *boilerplate* repetitivo (`services/pipeline_XXXX.py` e `operational note N`), levando o **E4B** a **100% no `code_qa 16k`** (com redução de KL de **1.133×**) e **100% no RULER `16k–128k`** com **0 escalações falsas**.
+> 3. **Gemma 4 26B-A4B `Q4_0` em 32 GiB totais de VRAM** rodou de **`4k` até `262.144` tokens (256K)** com **`24/24` (100%)** no RULER, **0 escalações**, registro fixo em **`21,92 MiB`** e VRAM de pico plana em **`20,57–20,60 GiB`** — enquanto o Full KV sofreu **OOM já em `32k`**.
+
+---
+
+## 1. Ambiente de Hardware e Software
+
+| Componente | Especificação verificada |
+| :--- | :--- |
+| GPUs | 2× **AMD Radeon RX 9060 XT** (`15,92 GiB` / `17.095.983.104 B` cada; `~31,84 GiB` totais), arquitetura **`gfx1200`** |
+| CPU / RAM / Swap | AMD Ryzen 7 5700X (8 cores), `30 GiB` RAM, `8 GiB` swap |
+| Stack Python | `.venv` isolado (Python `3.12.16`) com `rocm_base.pth` → `torch 2.13.0+rocm7.1`, `hip 7.1.52802`, `transformers 5.8.0`, `accelerate 1.11.0`, `peft 0.18.1`, `safetensors 0.8.0` |
+| Kernel rápido SDPA | `TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1` |
+| Kernels externos | `flash_attn`, `fla` e `causal_conv1d` **ausentes** (rodando 100% em PyTorch/ROCm nativo) |
+
+> [!WARNING]
+> **Nota crítica de estabilidade no ROCm `gfx1200`:** **NÃO** defina `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Durante os testes no 26B A4B, essa flag provocou `HSA_STATUS_ERROR_ILLEGAL_INSTRUCTION` (`0x2a`) e `HSA_STATUS_ERROR_EXCEPTION` (`0x1016`). Sem essa variável, a bateria completa de ~59 min executou com zero falhas de HSA.
+
+### Modelos Avaliados
+
+| Propriedade | Gemma 4 E4B-it (BF16) | Gemma 4 26B-A4B-it QAT (`Q4_0` text-only) |
+| :--- | :--- | :--- |
+| Checkpoint fonte | `gemma-4-e4b-it` (`14,89 GiB` BF16) | `gemma-4-26B-A4B-it-qat-q4_0-unquantized` (`48,10 GiB` / 2 shards) |
+| Cache runtime | BF16 direto (towers de visão/áudio em CPU) | **`gemma-4-26B-A4B-it-q4_0-text-cache`** (`16,5 GiB` / 2 shards: `8,9G` + `7,6G`) |
+| Camadas | 42 (`35 sliding w=512`, `7 full`, `18 KV-shared`) | 30 (`25 sliding w=1024`, `5 full`: 5, 11, 17, 23, 29) |
+| MoE / Roteadores | Denso (`num_experts=null`) | **128 experts, `top_k=8`**, `moe_intermediate_size=704` (`30` routers FP32) |
+| `hidden_size` / `vocab_size` | `2560` / `262144` | `2816` / `262144` |
+| `max_position_embeddings` | `131072` (128K) | `262144` (256K) |
+| Alvos LoRA (texto) | `132` (`o/q: 42`, `k/v: 24`) | `115` (`o/k/q: 30`, `v: 25`) |
+| Registro CLS (`B=32 MiB`, `r=32`) | **`18.160.820 B` (`17,32 MiB`)** | **`22.985.772 B` (`21,92 MiB`)** |
+| Tokenizador / Stop IDs | `GemmaTokenizer` fast (`[1, 3, 50, 106]`) | `GemmaTokenizer` fast (`[1, 3, 106]`) |
+
+---
+
+## 2. Arquitetura Validada (`ttt_steps=0` + Stage 1 v2)
+
+```mermaid
+flowchart LR
+    CTX["Contexto longo (4K–256K)"] --> CH["Prefill em chunks + BOS prepend + overlap seguro"]
+    CH --> S1["Stage 1 v2: Salience intrínseca + deduplicação de esqueleto (zero-regex) + coalescência"]
+    S1 --> S3["Stage 3: Hippocampus (até 1.536 tokens / 24 spans)"]
+    S1 --> S4["Stage 4: Bloom Filter em CPU (SPILL fail-closed)"]
+    S3 --> MAT["Materialização de KV da sessão (21,92 MiB de registro no 26B)"]
+    S4 --> Q["Consulta / Decode"]
+    MAT --> Q
+```
+
+### Adaptações e Arquivos Modificados no Repositório
+
+> `hybrid_cls_v2/semantic_salience.py` foi mantido **estritamente intocado** (zero `regex` / zero `ast`).
+
+| Arquivo | Mudança principal |
+| :--- | :--- |
+| [model_compat.py](hybrid_cls_v2/model_compat.py) | Correção de `estimate_chunk_forward_flops()` para `num_experts=None` (E4B) e suporte a `top_k_experts` / `moe_intermediate_size` (26B A4B). |
+| [neocortex.py](hybrid_cls_v2/neocortex.py) | Suporte a roteadores compostos (`Gemma4TextRouter`) com promoção estrita para FP32 (`_is_composite_router_module`, `_promote_router_params_fp32`, `autocast(enabled=False)`); exclusão de `vision_tower`/`audio_tower` em `discover_lora_targets()`; segurança multi-GPU no loop TTT. |
+| [hippocampus.py](hybrid_cls_v2/hippocampus.py) | `DeviceTaggedCacheSnapshot` (preserva GPU por camada + proxy `get_seq_length()`) e proteção de `_clone_cache_obj()` contra `TypeError: cannot pickle '_abc._abc_data' object` no `DynamicCache` do Gemma 4. |
+| [engine.py](hybrid_cls_v2/engine.py) | Desempacotamento de adaptadores por device em `materialize_session()` e 4 métricas O(1) de telemetria TTT em `register.meta` (`ttt_chunks_habituated`, `ttt_eff_lr`, `ttt_trust_region_clamps`, `ttt_max_delta_fro_norm`). |
+| [router.py](hybrid_cls_v2/router.py) | **Stage 1 v2:** floor seguro de overlap entre chunks, *BOS prepend* em chunks `c_start > 0`, deduplicação zero-regex de esqueletos (`_normalize_line_skeleton`, `_build_line_skeleton_table`, `_demote_template_boilerplate`) e coalescência estrutural (`_coalesce_structural_spans`). |
+| [gemma4_q4_loader.py](hybrid_cls_v2/gemma4_q4_loader.py) | **Novo módulo:** quantização `Q4_0` assinada estilo GGML (`group_size=32`, escala BF16), `Q4_0Gemma4TextExperts` forward-only (substitui os tensores 3D que `bitsandbytes` ignora), leitor `_SafetensorsStreamReader` **zero-`mmap`**, gerador de cache em 2 shards e loader balanceado em 2 GPUs (`embed_scale`, `rotary_emb`, `lm_head` amarrado, 0 tensores `meta`). |
+| [bench_generative_suite.py](benchmarks/bench_generative_suite.py) | Integração de `DeviceTaggedCacheSnapshot`, telemetria de pico VRAM por GPU e somada, stop tokens Gemma 4 (`<turn|>`, `<eos>`), limpeza de blocos `thought`, dispatch para cache `Q4_0`, `device_map` balanceado BF16, `--max-hippocampus-tokens` e `try/except` com cleanup OOM na Suite D. |
+| [test_gemma4_compat.py](hybrid_cls_v2/tests/test_gemma4_compat.py) | **8 testes unitários** cobrindo roteadores FP32, exclusão de torres, estimador FLOPs, snapshot multi-GPU, deduplicação de esqueleto, coalescência e `Q4_0Gemma4TextExperts` (`T=1` e `T=16`). |
+
+### Status dos Testes Unitários
+
+- Suíte completa antes do 8º teste (`Q4_0`): **`41 passed in 88.38s`**.
+- Após adição do teste `test_q4_0_quant_dequant_roundtrip_and_experts_forward`: **`test_gemma4_compat.py` `8 passed in 33.40s`**. *(Nenhum outro código-fonte foi alterado depois; a suíte completa de 42 testes não foi reexecutada após esse acréscimo.)*
+
+---
+
+## 3. Fase 1 — Baseline e Testes de Limite no Gemma 4 E4B-it (Stage 1 original)
+
+### Paridade 5 Suítes (`4k–32k`, `ttt_steps=1`) e Limites `L1–L6`
+
+Recibos: [parity_5suite_4k_32k.json](benchmarks/results/gemma4_e4b_rocm/parity_5suite_4k_32k.json), [limit_L1_64k_128k.json](benchmarks/results/gemma4_e4b_rocm/limit_L1_64k_128k.json), [limit_L3_hippo512.json](benchmarks/results/gemma4_e4b_rocm/limit_L3_hippo512.json), [limit_L5_ttt0.json](benchmarks/results/gemma4_e4b_rocm/limit_L5_ttt0.json), [limit_L2_budget8m.json](benchmarks/results/gemma4_e4b_rocm/limit_L2_budget8m.json), [limit_L4_spill_noise.json](benchmarks/results/gemma4_e4b_rocm/limit_L4_spill_noise.json).
+
+- **RULER (`Stage 1 original`):**
+  - `4k`: **`4/4` (100%)**, `esc=0`, KL `0.8894`, Full KV `4/4` (`124,0 MiB`), prefill CLS `10,7 s` vs Full `5,9 s`.
+  - `16k`: **`4/4` (100%)**, `esc=4/4`, KL `0.3757`, Full KV `4/4` (`316,0 MiB`), prefill CLS `33,7 s` vs Full `10,4 s`.
+  - `32k`: **`3/4` (75%)**, `esc=4/4`, Full KV `3/4` (`572,0 MiB`; ambos erraram `multihop_3hop`), prefill CLS `66,5 s` vs Full `102,7 s`.
+  - `64k`: **`2/4` (50%)**, `esc=4/4`, Full KV `3/4` (`1.084,0 MiB`), prefill CLS `134,7 s` vs Full `156,4 s`.
+  - `128k`: **`2/4` (50%)**, `esc=4/4`, prefill CLS `265,0 s`; **Full KV OOM** na GPU 1 (`17,45 GiB` pico antes da falha).
+- **L3 (`max_hippocampus_tokens=512` vs `1536`):** cortar o buffer para `512` derrubou o RULER de `100% → 75%` em `16k` (KL `0.3757 → 2.5277`) e de `75% → 50%` em `32k`. **Conclusão:** mesmo com `sliding_window=512` nas camadas locais, as camadas globais aproveitam integralmente os `1.536` tokens.
+- **L2 (`budget_bytes=8 MiB`):** registro caiu para **`7.382.196 B` (`7,04 MiB`)**, **`44,9×`** menor que o Full KV de `16k` (`316,0 MiB`), mantendo **`100%` no RULER `16k`** (KL `0.3657`) e **`100%` E2E no `code_qa 16k`** (KL `1.1956`).
+- **L5 (`ttt_steps=0`):** manteve **`4/4` (100%) no RULER `16k`** (KL **`0.3559`** vs `0.3757`) e **`100%` E2E no `code_qa 16k`** (KL **`1.1799`** vs `1.1918`), com prefill **`13,9 s` vs `33,7 s` (`2,42×` mais rápido)** e pico de VRAM reduzido de **`24,67 GiB → 17,82 GiB`**.
+
+### Varredura Decisiva L5: Trust-Region do Online-TTT (`16k`, E4B Stage 1 original)
+
+Recibo: [limit_L5_trust_region_sweep.json](benchmarks/results/gemma4_e4b_rocm/limit_L5_trust_region_sweep.json).
+
+| Config | `ttt_steps` / `lr` / `tr` | `eff_lr` | Clamps | `max_delta_fro` (RULER / Code) | RULER `16k` (KL) | Code raw (clean/defect) | Raw flips | Code mean KL | Prefill RULER |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ttt0` | `0 / 0.003 / 0.15` | `0.00075` | `0` | `0.0010 / 0.0010` | `100%` (`0.3559`) | `50% / 75%` | **`0/3`** | `1.1799` | **`13,8 s`** |
+| `tr_0.15_default` | `1 / 0.003 / 0.15` | `0.00075` | `0` | `0.0436 / 0.0569–0.0573` | `100%` (`0.3757`) | `50% / 75%` | **`0/3`** | `1.1918` | `35,0 s` |
+| `tr_0.35` | `1 / 0.003 / 0.35` | `0.00075` | `0` | `0.0436 / 0.0569–0.0573` | `100%` (`0.3757`) | `50% / 75%` | **`0/3`** | `1.1918` | `33,7 s` |
+| `tr_0.50` | `1 / 0.003 / 0.50` | `0.00075` | `0` | `0.0436 / 0.0569–0.0573` | `100%` (`0.3757`) | `50% / 75%` | **`0/3`** | `1.1918` | `33,7 s` |
+| `tr_0.50_boosted` | `1 / 0.010 / 0.50` (`ref=16`) | `0.01000` | `0` | `0.3509 / 0.4148–0.4207` | `100%` (**`0.0877`**) | `50% / 75%` | **`0/3`** | `1.0451` | `33,7 s` |
+
+> [!IMPORTANT]
+> **Por que essa tabela encerrou o debate do Stage 2:**
+> - `tr_0.15_default`, `tr_0.35` e `tr_0.50` foram **bit a bit idênticos** (`0` clamps até mesmo em `tr=0.15`).
+> - Mesmo empurrando a norma Frobenius **~7× acima** (`0.4207` em `tr_0.50_boosted`), o TTT recuperou **`0/3`** *logic flips* e ainda piorou o KL da chave exata (`exact_key_50_rate_limit`: `0.0084 → 0.0241`). Em compensação, no RULER `multihop_3hop` (que já estava retido no Hippocampus), o KL caiu de `1.5028 → 0.3508`.
+> - **Diagnóstico de retenção no `code_qa 16k`:** todos os **3/3 *logic flips*** haviam sido **despejados** do Hippocampus (`False`), e apenas `exact_key_50_rate_limit` foi retido (`True`). O gargalo estava no **Stage 1**, não no Stage 2.
+
+---
+
+## 4. Fase 2 — Correção Stage 1 v2 (Zero-Regex) no E4B (`ttt_steps=0`)
+
+A deduplicação por **esqueleto normalizado** (substituindo sequências de dígitos ASCII por `#` e colapsando espaços em branco, preservando letras/hex, isentando `secret_assignment` e `document_id`) fez com que linhas repetitivas como `services/pipeline_XXXX.py` e `operational note N` caíssem no mesmo balde de frequência e perdessem prioridade para âncoras únicas — sem nenhuma regex de domínio.
+
+Recibos: [stage1_v2_parity_16k_32k.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_parity_16k_32k.json), [stage1_v2_ruler_64k_128k.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_ruler_64k_128k.json), [stage1_v2_spill_noise_pt.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_spill_noise_pt.json).
+
+### Antes vs. Depois no Gemma 4 E4B-it
+
+| Métrica (E4B-it) | Stage 1 original (`ttt=1`) | Stage 1 v2 (`ttt=0`) | Ganho |
+| :--- | :---: | :---: | :--- |
+| `code_qa 16k` raw (clean / defect) | `50% / 75%` (`0/3` flips) | **`100% / 100%` (`3/3` flips)** | **`+50 pp / +25 pp`** |
+| `code_qa 16k` escalações falsas / KL | `CAPACITY_EXCEEDED` / `1.1918` | **`WITHIN_CAPACITY` / `0.001052`** | **`1.133×` menor KL** |
+| RULER `16k` | `4/4` (`esc=4/4`), `33,7 s` | **`4/4` (`esc=0/4`), `16,8 s`** | `0` escalações, `2,0×` mais rápido |
+| RULER `32k` | `3/4` (`esc=4/4`), `66,5 s` | **`4/4` (`esc=0/4`), `32,8 s`** | Supera Full KV (`3/4`) |
+| RULER `64k` | `2/4` (`esc=4/4`), `134,7 s` | **`4/4` (`esc=0/4`), `65,0 s`** | Supera Full KV (`3/4`, `84,3 s`) |
+| RULER `128k` | `2/4` (`esc=4/4`), `265,0 s` | **`4/4` (`esc=0/4`), `128,6 s`** | Full KV sofre OOM |
+| `document_qa 16k` (`update_diff`) | `8/8`, speedup `30,54×` | **`8/8`, speedup `45,42×`** | KL `0.000001 → 0.000000` |
+| `intrinsic_zero_regex 16k` (FR+SQL) | `6/6`, KL `0.000062` | **`6/6`, KL `0.000058`** | Paridade total |
+| `PT 16k` zero-regex (L6) | `4/4`, KL `0.0266`, `34,0 s` | **`4/4`, KL `0.0150`, `16,7 s`** | `1,77×` menor KL, `2,04×` mais rápido |
+| Overload `10→25→40→100` (retidos / `FALSE_HOLDS`) | `10/11/13/15` (`0`) | **`10/12/15/18` (`0`)** | Melhor retenção, `0` falsos passes |
+
+---
+
+## 5. Fase 3 — Gemma 4 26B-A4B-it `Q4_0` Streaming (`ttt_steps=0`, Stage 1 v2)
+
+### Por que foi necessário um loader `Q4_0` customizado
+No Gemma 4 26B-A4B, os experts MoE (`Gemma4TextExperts`) usam **tensores 3D `nn.Parameter`** (`gate_up_proj`, `down_proj`, representando ~90,6% dos parâmetros) — ignorados pela quantização 4-bit padrão do `bitsandbytes`. Além disso, o host tem `30 GiB` de RAM, impedindo `mmap` do shard principal de `49,9 GB` (`ENOMEM`).
+
+O módulo [gemma4_q4_loader.py](hybrid_cls_v2/gemma4_q4_loader.py) resolve ambos os problemas:
+- **Zero-`mmap`:** leitura via `seek()` + `readinto()` lendo o cabeçalho safetensors diretamente do disco.
+- **Formato `Q4_0` assinado (`group_size=32`, escala BF16):** consistência cosseno `0.996341` em round-trip gaussiano; descarta `vision_tower` e `audio_tower`, mantendo os **30 `Gemma4TextRouter` em FP32**.
+- **Cache gerado:** `49 GB` → **`16,5 GiB`** em `343,83 s` (`model_q4_0-00001-of-00002.safetensors` `8,9G` + `model_q4_0-00002-of-00002.safetensors` `7,6G`, `split_layer=15`). Tempo de carga: **`~20–25 s`** nas 2 GPUs.
+- **Execução forward-only (`ttt_steps=0`):** *fast-path* vetorizado para `T == 1` e loop econômico de 1 expert por vez para `T > 1`.
+
+### Escalonamento RULER `4k → 262.144` (256K) no 26B A4B `Q4_0`
+
+Recibos: [parity_a_b_4k_32k.json](benchmarks/results/gemma4_26b_a4b_rocm/parity_a_b_4k_32k.json) e [limit_L1_64k_256k.json](benchmarks/results/gemma4_26b_a4b_rocm/limit_L1_64k_256k.json).
+
+| Contexto | CLS-v2 | Escalações | Hippo tok | Registro CLS | Prefill+Mat CLS (tok/s) | Pico VRAM CLS | Full KV | KV Cache | KL médio (CLS vs Full) |
+| ---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `4.096` | **`4/4`** | `0/4` | `1.315` | `21,92 MiB` | `18,9 s` (`216,2`) | `20,60 GiB` | `4/4` (`16,4 s`, `18,82 GiB`) | `880,0 MiB` (`40,1×`) | `0.000228` |
+| `16.384` | **`4/4`** | `0/4` | `1.207` | `21,92 MiB` | `63,9 s` (`256,2`) | `20,58 GiB` | `4/4` (`49,7 s`, `21,81 GiB`) | `3.520,0 MiB` (`160,6×`) | `0.013209` |
+| `32.768` | **`4/4`** | `0/4` | `1.279` | `21,92 MiB` | `123,8 s` (`264,6`) | `20,59 GiB` | **`OOM`** (`25,54 GiB` pico) | `~7.040 MiB` est. | — |
+| `65.536` | **`4/4`** | `0/4` | `1.240` | `21,92 MiB` | `246,7 s` (`265,6`) | `20,58 GiB` | skipped | `~14,1 GiB` est. | — |
+| `131.072` | **`4/4`** | `0/4` | `1.180` | `21,92 MiB` | `479,3 s` (`273,5`) | `20,57 GiB` | skipped | `~28,1 GiB` est. | — |
+| **`262.144`** | **`4/4`** | **`0/4`** | `1.146` | **`21,92 MiB`** | `947,2 s` (`276,8`) | **`20,57 GiB`** | skipped | `~55,0 GiB` est. (`~2.570×`) | — |
+
+```mermaid
+xychart-beta
+    title "Gemma 4 26B A4B — Throughput de Prefill CLS-v2 (tok/s) vs. Contexto"
+    x-axis ["4K", "16K", "32K", "64K", "128K", "256K"]
+    y-axis "tokens/s" 0 --> 320
+    bar [216.2, 256.2, 264.6, 265.6, 273.5, 276.8]
+```
+
+**Total acumulado no RULER `4k → 256K`:** **`24/24` (100%)**, **`0/24` escalações**, crescimento **estritamente linear** de tempo (`256–277 tok/s` constantes de `16K` a `256K`) e **VRAM absolutamente plana** (`20,57–20,60 GiB` em `31,84 GiB` disponíveis).
+
+> Destaque de fidelidade no 26B: em `16k`, os probes MK-NIAH tiveram KL de `4e-6` a `1.7e-5`, e `multihop_3hop` caiu de `1.5028` (E4B baseline) para apenas **`0.0528`**.
+
+---
+
+## 6. Comparativo Geral Lado a Lado (E4B vs. 26B A4B vs. Full KV)
+
+Recibos: [stage1_v2_parity_16k_32k.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_parity_16k_32k.json), [parity_a_b_4k_32k.json](benchmarks/results/gemma4_26b_a4b_rocm/parity_a_b_4k_32k.json), [parity_c_d_e_16k.json](benchmarks/results/gemma4_26b_a4b_rocm/parity_c_d_e_16k.json), [limit_L4_L6_spill_noise_pt.json](benchmarks/results/gemma4_26b_a4b_rocm/limit_L4_L6_spill_noise_pt.json).
+
+| Suíte / Teste (`16k`, salvo indicado) | E4B-it BF16 (Stage 1 v2, `ttt=0`) | 26B-A4B `Q4_0` (Stage 1 v2, `ttt=0`) | Full KV (26B-A4B `Q4_0`) |
+| :--- | :---: | :---: | :---: |
+| **A. RULER (`4k–32k`)** | `4/4` (`16k`, `32k`) | **`4/4` (`4k`, `16k`, `32k`..`256k`)** | `4/4` (`4k`, `16k`), **OOM em `32k`** |
+| **B. `code_qa 16k` raw / E2E** | **`100% / 100%`** (`3/3` flips) | **`100% / 100%`** (`3/3` flips) | `100%` (`3/3` flips) |
+| **B. `code_qa 16k` mean KL / SPILL** | `0.001052` / `PASS` (`42` ev.) | `0.018399` / `PASS` (`41` ev.)* | ref. |
+| **C. `document_qa 16k` (`update_diff`)** | **`8/8`** (`45,42×`, KL `0.0`) | **`8/8`** (`32,84×`, KL `1.1e-5`) | `8/8` (ref.) |
+| **D. Latência query p50 (`16k`)** | `178,4 ms` (`1,211×` vs Full)** | **`1.957,3 ms` (`1,158×` vs Full)** | `2.266,6 ms` |
+| **D. `materialize` / `session_kv`** | `790,1 ms` / `41,6 MiB`** | `3.463,6 ms` / `317,3 MiB` | `3.520,0 MiB` (`11,1×` maior) |
+| **D. `update_diff` (`16k`, 87 tok)** | `716,2 ms` (`46,17×`)** | `2.134,0 ms` (`29,40×`) | prefill completo (`51,3 s`) |
+| **D. Pico VRAM em query (`16k`)** | `14,40 GiB` (vs `15,06 GiB`)** | **`17,83 GiB`** (`9,07 + 8,76 GiB`) | `21,23 GiB` (`+3,40 GiB` mais VRAM) |
+| **E. `intrinsic_zero_regex` (FR+SQL)** | **`6/6` (100%)**, KL `0.000058` | **`6/6` (100%)**, KL `0.055631` | `6/6` (Zero-Ctx `33,3%`) |
+| **L4. Noise shedding (puro / limpo / misto)** | `100%` / `0%` / `79,58%` (`guard=True`) | **`100%` / `0%` / `79,58%` (`guard=True`)** | — |
+| **L4. Overload `10→25→40→100` (`FALSE_HOLDS`)** | `10/12/15/18` (**`0`**) | **`10/13/15/17` (`0`, bloom `26,76%`)** | — |
+| **L6. Português `16k` zero-regex** | **`4/4` (100%)**, KL `0.0150` | **`3/4` (75%)**, KL `1.9844`*** | `4/4` (100%) |
+
+*\* No `code_qa 16k` do 26B, os 3 logic flips tiveram KL entre `7e-6` e `0.000177`; a média `0.018399` foi puxada quase inteiramente por `exact_key_50_rate_limit` na variante defect (`0.139909`), ainda com match exato `True`.*
+*\*\* Números de Suite D do E4B referem-se à execução de baseline `parity_5suite_4k_32k.json` (`10` queries, `ttt=1`); a latência de query e `session_kv` são comparáveis, mas o prefill `ttt=0` cai para `~16,8 s`.*
+*\*\*\* No `pt_liability_cap` (26B, modo zero-regex puro), o modelo recusou honestamente em vez de alucinar: `"O texto fornecido não contém a Cláusula 12.3 nem o valor do teto de responsabilidade"` (KL `7.9116`). Os outros 3 probes em português tiveram KL `0.000001`, `0.000000` e `0.026034`.*
+
+---
+
+## 7. Índice de Artefatos e Recibos JSON
+
+### Gemma 4 E4B-it (`benchmarks/results/gemma4_e4b_rocm/`)
+- [parity_5suite_4k_32k.json](benchmarks/results/gemma4_e4b_rocm/parity_5suite_4k_32k.json) — baseline 5 suítes (`4k–32k`, `ttt=1`, Stage 1 original)
+- [limit_L1_64k_128k.json](benchmarks/results/gemma4_e4b_rocm/limit_L1_64k_128k.json) — RULER `64k/128k` (Stage 1 original)
+- [limit_L2_budget8m.json](benchmarks/results/gemma4_e4b_rocm/limit_L2_budget8m.json) — orçamento de registro `8 MiB` (`7,04 MiB` reais)
+- [limit_L3_hippo512.json](benchmarks/results/gemma4_e4b_rocm/limit_L3_hippo512.json) — ablação `max_hippocampus_tokens=512`
+- [limit_L4_spill_noise.json](benchmarks/results/gemma4_e4b_rocm/limit_L4_spill_noise.json) — noise shedding, overload `10→100` e PT `16k` (Stage 1 original)
+- [limit_L5_ttt0.json](benchmarks/results/gemma4_e4b_rocm/limit_L5_ttt0.json) — `ttt_steps=0` (Stage 1 original)
+- [limit_L5_trust_region_sweep.json](benchmarks/results/gemma4_e4b_rocm/limit_L5_trust_region_sweep.json) — varredura de 5 configs do Trust-Region + diagnóstico de retenção
+- [stage1_v2_parity_16k_32k.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_parity_16k_32k.json) — paridade completa Stage 1 v2 (`ttt=0`)
+- [stage1_v2_ruler_64k_128k.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_ruler_64k_128k.json) — RULER `64k/128k` Stage 1 v2 (`ttt=0`)
+- [stage1_v2_spill_noise_pt.json](benchmarks/results/gemma4_e4b_rocm/stage1_v2_spill_noise_pt.json) — noise, overload e PT `16k` Stage 1 v2 (`ttt=0`)
+
+### Gemma 4 26B-A4B `Q4_0` (`benchmarks/results/gemma4_26b_a4b_rocm/`)
+- [parity_a_b_4k_32k.json](benchmarks/results/gemma4_26b_a4b_rocm/parity_a_b_4k_32k.json) — RULER `4k/16k/32k` e `code_qa 16k`
+- [parity_c_d_e_16k.json](benchmarks/results/gemma4_26b_a4b_rocm/parity_c_d_e_16k.json) — `document_qa`, `throughput_and_latency` (`5` queries) e `intrinsic_zero_regex`
+- [limit_L1_64k_256k.json](benchmarks/results/gemma4_26b_a4b_rocm/limit_L1_64k_256k.json) — RULER `64k/128k/256k` (`--full-kv-max-length 32768`)
+- [limit_L4_L6_spill_noise_pt.json](benchmarks/results/gemma4_26b_a4b_rocm/limit_L4_L6_spill_noise_pt.json) — noise shedding, overload `10→100` e PT `16k` zero-regex
+
+---
+
+## 8. Próximos Passos Recomendados
+
+1. **Portar o pipeline validado (`ttt=0` + Stage 1 v2 + Hippocampus + Bloom SPILL) para `llama.cpp` ou kernels HIP/Triton `Q4_0` fundidos:** como o caminho vencedor dispensa totalmente autograd/AdamW, um port nativo (sem o overhead do loop Python por expert no `Q4_0Gemma4TextExperts`) tem potencial estimado de **10×–20×** mais velocidade de prefill/decode no `26B A4B`.
+2. **Investigar `pt_liability_cap` no 26B (modo zero-regex puro):** auditar o ranking de candidatos intrínsecos para verificar por que a Cláusula 12.3 em português não entrou nos `24` spans do Hippocampus (`retained_in_hippo=false` também ocorreu no E4B v2, mas o E4B respondeu `R$ 450.000,00` com `KL 0.00188`, enquanto o 26B recusou honestamente).
+3. **Executar a suíte `pytest` completa (42 testes):** validar formalmente em uma única passagem os 41 testes originais + o 8º teste (`Q4_0`) de [test_gemma4_compat.py](hybrid_cls_v2/tests/test_gemma4_compat.py).

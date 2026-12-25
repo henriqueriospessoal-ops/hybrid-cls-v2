@@ -1,0 +1,125 @@
+{
+  "model": "gemma4-q4_0(gemma-4-26B-A4B-it-q4_0-text-cache,routers=30)",
+  "noise_shedding": {
+    "pure_noise": {
+      "tokens": 12721,
+      "status": "NOISE_SHED",
+      "noise_shed_ratio": 1.0,
+      "ttt_steps_run": 0.0,
+      "register_bytes": 22985772
+    },
+    "clean_only": {
+      "tokens": 1670,
+      "false_shed_ratio": 0.0,
+      "status": "WITHIN_CAPACITY"
+    },
+    "mixed_minified_and_sha256": {
+      "tokens": 8177,
+      "noise_shed_ratio": 0.7958,
+      "guard_preserved": true,
+      "status": "WITHIN_CAPACITY"
+    }
+  },
+  "secret_overload_cliff": [
+    {
+      "n_secrets": 10,
+      "tokens": 689,
+      "status": "WITHIN_CAPACITY",
+      "evicted_symbol_count": 0,
+      "bloom_fill_ratio": 0.0,
+      "bloom_saturated": false,
+      "retained_count": 10,
+      "escalated_count": 0,
+      "false_holds": 0
+    },
+    {
+      "n_secrets": 25,
+      "tokens": 1712,
+      "status": "CAPACITY_EXCEEDED",
+      "evicted_symbol_count": 3,
+      "bloom_fill_ratio": 0.0117,
+      "bloom_saturated": false,
+      "retained_count": 13,
+      "escalated_count": 25,
+      "false_holds": 0
+    },
+    {
+      "n_secrets": 40,
+      "tokens": 2746,
+      "status": "CAPACITY_EXCEEDED",
+      "evicted_symbol_count": 18,
+      "bloom_fill_ratio": 0.0703,
+      "bloom_saturated": false,
+      "retained_count": 15,
+      "escalated_count": 40,
+      "false_holds": 0
+    },
+    {
+      "n_secrets": 100,
+      "tokens": 6887,
+      "status": "CAPACITY_EXCEEDED",
+      "evicted_symbol_count": 79,
+      "bloom_fill_ratio": 0.2676,
+      "bloom_saturated": false,
+      "retained_count": 17,
+      "escalated_count": 100,
+      "false_holds": 0
+    }
+  ],
+  "portuguese_intrinsic_16k": {
+    "tokens": 16384,
+    "zero_regex_enforced": true,
+    "prefill_plus_mat_ms": 62042.09,
+    "register_bytes": 22985772,
+    "cls_accuracy": 0.75,
+    "full_accuracy": 1.0,
+    "zero_accuracy": 0.25,
+    "mean_kl_nats": 1.9844,
+    "probes": [
+      {
+        "probe_id": "pt_contract_id",
+        "expected": "CONTR-BR-8841-992X",
+        "cls_raw": "CONTR-BR-8841-992X",
+        "cls_match": true,
+        "full_raw": "CONTR-BR-8841-992X",
+        "full_match": true,
+        "zero_raw": "Não é possível responder a essa pergunta, pois você não forneceu o texto do contrato ao qual se refere. Por favor",
+        "zero_match": false,
+        "kl_nats": 1e-06
+      },
+      {
+        "probe_id": "pt_liability_cap",
+        "expected": "450000",
+        "cls_raw": "O texto fornecido não contém a Cláusula 12.3 nem o valor do teto de responsabilidade",
+        "cls_match": false,
+        "full_raw": "450.000,00",
+        "full_match": true,
+        "zero_raw": "Para responder a essa pergunta, eu preciso que você forneça o texto do contrato ou o documento que contém a **Cl",
+        "zero_match": false,
+        "kl_nats": 7.911566
+      },
+      {
+        "probe_id": "pt_log_retention_days",
+        "expected": "180",
+        "cls_raw": "180",
+        "cls_match": true,
+        "full_raw": "180",
+        "full_match": true,
+        "zero_raw": "365",
+        "zero_match": false,
+        "kl_nats": 0.0
+      },
+      {
+        "probe_id": "pt_subcontract_prohibition",
+        "expected": "não",
+        "cls_raw": "Não",
+        "cls_match": true,
+        "full_raw": "Não",
+        "full_match": true,
+        "zero_raw": "Não.",
+        "zero_match": true,
+        "kl_nats": 0.026034
+      }
+    ]
+  }
+}

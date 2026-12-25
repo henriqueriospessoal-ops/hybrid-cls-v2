@@ -1,0 +1,65 @@
+# Hybrid CLS-v2 — ROCm & Gemma 4 Fork
+
+Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) (`v0.5.0`, licença [`MITNC-1.0`](LICENSE) preservada integralmente) para **GPUs AMD ROCm (`gfx1200`)** e modelos **Gemma 4** (denso **E4B-it BF16** e MoE **26B-A4B-it QAT `Q4_0`**).
+
+> 📄 **Relatório completo em português:** [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md)
+> 📊 **Recibos JSON verificados:** [benchmarks/results/gemma4_e4b_rocm/](benchmarks/results/gemma4_e4b_rocm/) · [benchmarks/results/gemma4_26b_a4b_rocm/](benchmarks/results/gemma4_26b_a4b_rocm/)
+
+---
+
+## Principais Descobertas
+
+1. **Paridade forward-only (`ttt_steps=0`):** desligar o Online-TTT (Stage 2) manteve a mesma acurácia e KL no Gemma 4 E4B-it (`100%` no RULER `16k`, `100%` E2E no `code_qa 16k`) com prefill **2,4× mais rápido** e sem necessidade de autograd/AdamW em tempo de inferência — abrindo caminho direto para motores como `llama.cpp`.
+2. **Stage 1 v2 (zero-regex):** a deduplicação por esqueleto normalizado de templates (`router.py`) eliminou a expulsão de âncoras únicas por *boilerplate* repetitivo, levando o E4B-it a **`100%` raw no `code_qa 16k`** (KL **1.133× menor**: `1.1918 → 0.001052`) e **`100%` no RULER `16k–128k`** com **0 escalações**.
+3. **Gemma 4 26B-A4B `Q4_0` streaming (`4k → 256K`):** com o loader forward-only zero-`mmap` ([gemma4_q4_loader.py](hybrid_cls_v2/gemma4_q4_loader.py)), o modelo de `48,1 GiB` rodou em `16,5 GiB` sobre **2× RX 9060 XT (32 GiB totais)** atingindo **`24/24` (100%)** no RULER `4k → 262.144` tokens, **0 escalações**, registro fixo de **`21,92 MiB`** e VRAM plana de **`20,57–20,60 GiB`**.
+
+---
+
+## Ambiente Testado (ROCm `gfx1200`)
+
+| Item | Especificação |
+| :--- | :--- |
+| GPUs | 2× **AMD Radeon RX 9060 XT 16 GiB** (`gfx1200`, `31,84 GiB` totais) |
+| Software | Python `3.12.16`, `torch 2.13.0+rocm7.1`, `hip 7.1.52802`, `transformers 5.8.0`, `accelerate 1.11.0`, `peft 0.18.1`, `safetensors 0.8.0` |
+| SDPA | `TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1` |
+| Kernels externos | `flash_attn`, `fla` e `causal_conv1d` não utilizados (PyTorch/ROCm nativo) |
+
+> **Atenção (`gfx1200`):** **NÃO** defina `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Essa flag causa `HSA_STATUS_ERROR_ILLEGAL_INSTRUCTION` (`0x2a`) e `HSA_STATUS_ERROR_EXCEPTION` (`0x1016`) nesta arquitetura.
+
+---
+
+## Resultados Resumidos (`ttt_steps=0`, Stage 1 v2 zero-regex)
+
+| Suíte / Teste | E4B-it BF16 | 26B-A4B `Q4_0` | Full KV (26B-A4B `Q4_0`) |
+| :--- | :---: | :---: | :---: |
+| **RULER `4k–256K`** | `4/4` (`16k`, `32k`, `64k`, `128k`) | **`24/24` (`4k → 262.144`)**, `0` esc. | `4/4` (`4k`, `16k`), **OOM em `32k`** |
+| **Registro CLS fixo** | `17,32 MiB` (`B=32 MiB`) | **`21,92 MiB`** (`B=32 MiB`) | `3,52 GiB` (`16k`) / `~55 GiB` est. (`256K`) |
+| **VRAM de pico (prefill)** | `17,82–17,83 GiB` (`16k–128k`) | **`20,57–20,60 GiB` (`4k–256K`)** | `21,81 GiB` (`16k`) / OOM (`32k`) |
+| **`code_qa 16k` (raw / E2E)** | **`100% / 100%`** (`3/3` flips, KL `0.001052`) | **`100% / 100%`** (`3/3` flips, KL `0.018399`) | `100%` (`3/3` flips) |
+| **`document_qa 16k` (`update_diff`)** | **`8/8`** (`45,42×`, KL `0.0`) | **`8/8`** (`32,84×`, KL `1.1e-5`) | `8/8` |
+| **Query p50 (`16k`)** | `178,4 ms` (`1,211×` vs Full)* | **`1.957,3 ms` (`1,158×` vs Full)** | `2.266,6 ms` |
+| **`intrinsic_zero_regex 16k` (FR+SQL)** | **`6/6`**, KL `0.000058` | **`6/6`**, KL `0.055631` | `6/6` |
+| **Overload SPILL (`10→100` secrets)** | `FALSE_HOLDS = 0` | **`FALSE_HOLDS = 0`** (`bloom=26,76%`) | — |
+| **Português `16k` zero-regex (L6)** | **`4/4` (100%)**, KL `0.0150` | `3/4` (recusa honesta em `pt_liability_cap`) | `4/4` |
+
+*\* Suite D do E4B medida no baseline `parity_5suite_4k_32k.json` (`10` queries, `ttt=1`).*
+
+---
+
+## Quickstart (ROCm)
+
+```bash
+# 1. Rodar a suíte completa de testes unitários (42 testes)
+.venv/bin/pytest -q
+
+# 2. Exemplo de benchmark generativo (sem expandable_segments!)
+TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1 \
+  .venv/bin/python benchmarks/bench_generative_suite.py \
+  --model /caminho/para/gemma-4-26B-A4B-it-q4_0-text-cache \
+  --lengths 4096 16384 32768 \
+  --suites ruler_niah code_qa \
+  --ttt-steps 0 \
+  --max-hippocampus-tokens 1536
+```
+
+Consulte [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md) para detalhes completos de arquitetura, varredura de *Trust-Region* (`L5`), ablações (`L1–L6`) e próximos passos (port nativo para `llama.cpp`).

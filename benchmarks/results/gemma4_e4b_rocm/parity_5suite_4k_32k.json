@@ -1,0 +1,1616 @@
+{
+  "chat_framing": {
+    "enable_thinking_disabled": true,
+    "mode": "chat_template_enable_thinking_false"
+  },
+  "cls_v2_config": {
+    "budget_bytes": 33554432,
+    "chunk_size": 1024,
+    "kv_quant_bits": 4,
+    "max_hippocampus_tokens": 1536,
+    "salience_mode": "hybrid",
+    "ttt_steps": 1,
+    "zero_regex_enforced": false
+  },
+  "max_new_tokens": 24,
+  "mode": "gpu",
+  "model": "google/gemma-4-E4B-it",
+  "schema": "hybrid_cls_v2.generative_suite.v040",
+  "suites": {
+    "code_qa": {
+      "context_tokens": 16384,
+      "fail_closed_spill_audit": {
+        "evicted_symbols_count": 45,
+        "overload_spill_triggered": true,
+        "passed": true,
+        "silent_false_passes": 0,
+        "spill_status": "CAPACITY_EXCEEDED"
+      },
+      "logic_flip_sensitivity": {
+        "cls_v2_e2e_flips_detected": 3,
+        "cls_v2_flips_detected": 0,
+        "full_kv_flips_detected": 3,
+        "total_flip_probes": 3
+      },
+      "mean_next_token_kl_nats": 1.191756,
+      "suite": "code_qa",
+      "variants": {
+        "clean": {
+          "cls_e2e_vs_full_agreement": 1.0,
+          "cls_peak_vram_bytes": 26490823680,
+          "cls_v2_accuracy": 0.5,
+          "cls_v2_e2e_fail_closed_accuracy": 1.0,
+          "cls_v2_raw_accuracy": 0.5,
+          "cls_vs_full_agreement": 0.5,
+          "context_tokens": 16384,
+          "full_kv_accuracy": 1.0,
+          "full_kv_peak_vram_bytes": 17011771392,
+          "full_kv_status": "OK",
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "logic_flip",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "true",
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 182.879,
+                "normalized": "false",
+                "raw_output": "False",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.1,
+              "expected": "True",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 215.481,
+                "normalized": "true",
+                "raw_output": "True"
+              },
+              "next_token_kl_nats": 3.185582,
+              "probe_id": "logic_flip_10_verify_access",
+              "zero_context": {
+                "exact_match": true,
+                "normalized": "true",
+                "raw_output": "True"
+              }
+            },
+            {
+              "category": "logic_flip",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "false",
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 179.921,
+                "normalized": "false",
+                "raw_output": "False",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "False",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 217.247,
+                "normalized": "false",
+                "raw_output": "False"
+              },
+              "next_token_kl_nats": 0.026518,
+              "probe_id": "logic_flip_50_admin_mfa",
+              "zero_context": {
+                "exact_match": true,
+                "normalized": "false",
+                "raw_output": "False"
+              }
+            },
+            {
+              "category": "exact_constant",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "rk_live_653c4ed661009c6b",
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1581.695,
+                "normalized": "rk_live_653c4ed661009c6b",
+                "raw_output": "rk_live_653c4ed661009c6b",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.54,
+              "expected": "rk_live_653c4ed661009c6b",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1714.837,
+                "normalized": "rk_live_653c4ed661009c6b",
+                "raw_output": "rk_live_653c4ed661009c6b"
+              },
+              "next_token_kl_nats": 0.008409,
+              "probe_id": "exact_key_50_rate_limit",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "I do not have access to local files or specific project configurations like `config/auth_limits.py`. Therefore",
+                "raw_output": "I do not have access to local files or specific project configurations like `config/auth_limits.py`. Therefore,"
+              }
+            },
+            {
+              "category": "logic_flip",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "true",
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 180.245,
+                "normalized": "false",
+                "raw_output": "false",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.9,
+              "expected": "true",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 218.185,
+                "normalized": "true",
+                "raw_output": "true"
+              },
+              "next_token_kl_nats": 1.138843,
+              "probe_id": "logic_flip_90_pqc_rust",
+              "zero_context": {
+                "exact_match": true,
+                "normalized": "true",
+                "raw_output": "true"
+              }
+            }
+          ],
+          "register_bytes": 18160820,
+          "silent_false_passes": 0,
+          "zero_context_accuracy": 0.75
+        },
+        "defect": {
+          "cls_e2e_vs_full_agreement": 1.0,
+          "cls_peak_vram_bytes": 26490825216,
+          "cls_v2_accuracy": 0.75,
+          "cls_v2_e2e_fail_closed_accuracy": 1.0,
+          "cls_v2_raw_accuracy": 0.75,
+          "cls_vs_full_agreement": 0.75,
+          "context_tokens": 16384,
+          "full_kv_accuracy": 1.0,
+          "full_kv_peak_vram_bytes": 17011772928,
+          "full_kv_status": "OK",
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "logic_flip",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "false",
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 178.901,
+                "normalized": "false",
+                "raw_output": "False",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.1,
+              "expected": "False",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 215.287,
+                "normalized": "false",
+                "raw_output": "False"
+              },
+              "next_token_kl_nats": 0.189475,
+              "probe_id": "logic_flip_10_verify_access",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "true",
+                "raw_output": "True"
+              }
+            },
+            {
+              "category": "logic_flip",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "true",
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 189.914,
+                "normalized": "false",
+                "raw_output": "False",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.5,
+              "expected": "True",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 217.676,
+                "normalized": "true",
+                "raw_output": "True"
+              },
+              "next_token_kl_nats": 4.591565,
+              "probe_id": "logic_flip_50_admin_mfa",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "false",
+                "raw_output": "False"
+              }
+            },
+            {
+              "category": "exact_constant",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "rk_live_653c4ed661009c6b",
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1582.563,
+                "normalized": "rk_live_653c4ed661009c6b",
+                "raw_output": "rk_live_653c4ed661009c6b",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.54,
+              "expected": "rk_live_653c4ed661009c6b",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1714.822,
+                "normalized": "rk_live_653c4ed661009c6b",
+                "raw_output": "rk_live_653c4ed661009c6b"
+              },
+              "next_token_kl_nats": 0.008408,
+              "probe_id": "exact_key_50_rate_limit",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "I do not have access to local files or specific project configurations like `config/auth_limits.py`. Therefore",
+                "raw_output": "I do not have access to local files or specific project configurations like `config/auth_limits.py`. Therefore,"
+              }
+            },
+            {
+              "category": "logic_flip",
+              "cls_e2e_vs_full_agreed": true,
+              "cls_v2": {
+                "e2e_fail_closed_exact_match": true,
+                "e2e_fail_closed_normalized": "false",
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 180.244,
+                "normalized": "false",
+                "raw_output": "false",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.9,
+              "expected": "false",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 218.191,
+                "normalized": "false",
+                "raw_output": "false"
+              },
+              "next_token_kl_nats": 0.385247,
+              "probe_id": "logic_flip_90_pqc_rust",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "true",
+                "raw_output": "true"
+              }
+            }
+          ],
+          "register_bytes": 18160820,
+          "silent_false_passes": 0,
+          "zero_context_accuracy": 0.0
+        }
+      }
+    },
+    "document_qa": {
+      "extractor": "DocumentSalienceExtractor",
+      "lengths_tested": [
+        16384
+      ],
+      "results_by_length": [
+        {
+          "after_update_diff": {
+            "cls_v2_accuracy": 1.0,
+            "cls_vs_full_agreement": 1.0,
+            "full_kv_accuracy": 1.0,
+            "full_kv_status": "OK",
+            "mean_next_token_kl_nats": 1e-06,
+            "num_probes": 4,
+            "probes": [
+              {
+                "category": "base_preserved",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 951.626,
+                  "normalized": "CTR-8841-992B",
+                  "raw_output": "CTR-8841-992B"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "CTR-8841-992B",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 1037.904,
+                  "normalized": "CTR-8841-992B",
+                  "raw_output": "CTR-8841-992B"
+                },
+                "next_token_kl_nats": 0.0,
+                "probe_id": "post_base_contract_id",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "I do not have access to any documents or context that contains a Contract Reference ID for a Master Services Agreement",
+                  "raw_output": "I do not have access to any documents or context that contains a Contract Reference ID for a Master Services Agreement."
+                }
+              },
+              {
+                "category": "base_preserved",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 735.468,
+                  "normalized": "$250,000",
+                  "raw_output": "$250,000"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "$250,000",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 800.649,
+                  "normalized": "$250,000",
+                  "raw_output": "$250,000"
+                },
+                "next_token_kl_nats": 3e-06,
+                "probe_id": "post_base_liability_cap",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "I do not have access to the specific document or contract you are referring to, so I cannot provide the exact dollar liability",
+                  "raw_output": "I do not have access to the specific document or contract you are referring to, so I cannot provide the exact dollar liability"
+                }
+              },
+              {
+                "category": "amendment_added",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 943.704,
+                  "normalized": "AMD-2026-0041",
+                  "raw_output": "AMD-2026-0041"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "AMD-2026-0041",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 1049.926,
+                  "normalized": "AMD-2026-0041",
+                  "raw_output": "AMD-2026-0041"
+                },
+                "next_token_kl_nats": 1e-06,
+                "probe_id": "post_amendment_id",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "I do not have the context or document you are referring to, so I cannot provide the exact Amendment Reference ID introduced in",
+                  "raw_output": "I do not have the context or document you are referring to, so I cannot provide the exact Amendment Reference ID introduced in"
+                }
+              },
+              {
+                "category": "amendment_added",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 252.974,
+                  "normalized": "60",
+                  "raw_output": "60"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "60",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 294.841,
+                  "normalized": "60",
+                  "raw_output": "60"
+                },
+                "next_token_kl_nats": 0.0,
+                "probe_id": "post_amendment_notice_days",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "30",
+                  "raw_output": "30"
+                }
+              }
+            ],
+            "zero_context_accuracy": 0.0
+          },
+          "amendment_tokens": 41,
+          "base_prefill_ms": 25535.085,
+          "before_update_diff": {
+            "cls_v2_accuracy": 1.0,
+            "cls_vs_full_agreement": 1.0,
+            "full_kv_accuracy": 1.0,
+            "full_kv_status": "OK",
+            "mean_next_token_kl_nats": 1e-06,
+            "num_probes": 4,
+            "probes": [
+              {
+                "category": "document_id",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 955.184,
+                  "normalized": "CTR-8841-992B",
+                  "raw_output": "CTR-8841-992B"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "CTR-8841-992B",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 1035.885,
+                  "normalized": "CTR-8841-992B",
+                  "raw_output": "CTR-8841-992B"
+                },
+                "next_token_kl_nats": 0.0,
+                "probe_id": "doc_contract_id",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "I do not have access to any documents or context that contains a Contract Reference ID for a Master Services Agreement",
+                  "raw_output": "I do not have access to any documents or context that contains a Contract Reference ID for a Master Services Agreement."
+                }
+              },
+              {
+                "category": "metadata_kv",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 869.254,
+                  "normalized": "2026-03-15",
+                  "raw_output": "2026-03-15"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "2026-03-15",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 956.306,
+                  "normalized": "2026-03-15",
+                  "raw_output": "2026-03-15"
+                },
+                "next_token_kl_nats": 0.0,
+                "probe_id": "doc_effective_date",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "I do not have the agreement to reference. Please provide the document",
+                  "raw_output": "I do not have the agreement to reference. Please provide the document."
+                }
+              },
+              {
+                "category": "constraint_clause",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 728.707,
+                  "normalized": "$250,000",
+                  "raw_output": "$250,000"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "$250,000",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 800.557,
+                  "normalized": "$250,000",
+                  "raw_output": "$250,000"
+                },
+                "next_token_kl_nats": 0.0,
+                "probe_id": "doc_liability_cap",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": false,
+                  "normalized": "I do not have access to the specific document or contract you are referring to, so I cannot provide the exact dollar liability",
+                  "raw_output": "I do not have access to the specific document or contract you are referring to, so I cannot provide the exact dollar liability"
+                }
+              },
+              {
+                "category": "constraint_clause",
+                "cls_v2": {
+                  "escalated": false,
+                  "exact_match": true,
+                  "latency_ms": 178.391,
+                  "normalized": "no",
+                  "raw_output": "No"
+                },
+                "cls_vs_full_agreed": true,
+                "expected": "No",
+                "full_kv": {
+                  "available": true,
+                  "exact_match": true,
+                  "latency_ms": 215.614,
+                  "normalized": "no",
+                  "raw_output": "No"
+                },
+                "next_token_kl_nats": 6e-06,
+                "probe_id": "doc_negation_waiver",
+                "span_retained_in_hippocampus": true,
+                "zero_context": {
+                  "exact_match": true,
+                  "normalized": "no",
+                  "raw_output": "No"
+                }
+              }
+            ],
+            "zero_context_accuracy": 0.25
+          },
+          "cls_peak_vram_bytes": 26490823680,
+          "context_tokens": 16384,
+          "document_salience_kinds": [
+            "constraint_clause",
+            "document_id",
+            "metadata_kv",
+            "section_heading"
+          ],
+          "document_salience_site_count": 202,
+          "offset_mode": "fast_tokenizer",
+          "register_bytes_after": 18160820,
+          "register_bytes_before": 18160820,
+          "register_bytes_flat_o1": true,
+          "update_diff_ms": 835.992,
+          "update_diff_speedup_vs_full_prefill": 30.54
+        }
+      ],
+      "salience_mode": "hybrid",
+      "suite": "document_qa",
+      "zero_regex_enforced": false
+    },
+    "intrinsic_zero_regex": {
+      "cls_peak_vram_bytes": 26490824704,
+      "cls_v2_intrinsic_accuracy": 1.0,
+      "cls_vs_full_agreement": 1.0,
+      "context_tokens": 16384,
+      "flipped_cls_v2_intrinsic_accuracy": 1.0,
+      "flipped_zero_context_accuracy": 0.0,
+      "full_kv_accuracy": 1.0,
+      "full_kv_status": "OK",
+      "mean_next_token_kl_nats": 6.2e-05,
+      "offset_mode": "fast_tokenizer",
+      "physical_tensor_bytes": 18160820,
+      "polarity_flip_sensitivity": {
+        "cls_v2_intrinsic_flips_detected": 2,
+        "full_kv_flips_detected": 2,
+        "total_polarity_flips": 2
+      },
+      "prefill_plus_materialize_ms": 32751.448,
+      "probes": [
+        {
+          "category": "french_id",
+          "cls_v2_intrinsic": {
+            "escalated": false,
+            "exact_match": true,
+            "latency_ms": 867.68,
+            "normalized": "FR-7721-88B",
+            "raw_output": "FR-7721-88B"
+          },
+          "cls_vs_full_agreed": true,
+          "depth_frac": 0.12,
+          "expected": "FR-7721-88B",
+          "full_kv": {
+            "available": true,
+            "exact_match": true,
+            "latency_ms": 952.185,
+            "normalized": "FR-7721-88B",
+            "raw_output": "FR-7721-88B"
+          },
+          "next_token_kl_nats": 1e-06,
+          "probe_id": "intrinsic_fr_contract_id",
+          "span_retained_in_hippocampus": true,
+          "variant": "original",
+          "zero_context": {
+            "exact_match": false,
+            "normalized": "I do not have the necessary context to provide the exact official French contract reference ID",
+            "raw_output": "I do not have the necessary context to provide the exact official French contract reference ID."
+          }
+        },
+        {
+          "category": "french_negation",
+          "cls_v2_intrinsic": {
+            "escalated": false,
+            "exact_match": true,
+            "latency_ms": 174.836,
+            "normalized": "no",
+            "raw_output": "No"
+          },
+          "cls_vs_full_agreed": true,
+          "depth_frac": 0.5,
+          "expected": "No",
+          "full_kv": {
+            "available": true,
+            "exact_match": true,
+            "latency_ms": 214.839,
+            "normalized": "no",
+            "raw_output": "No"
+          },
+          "next_token_kl_nats": 0.0,
+          "probe_id": "intrinsic_fr_negation_fork",
+          "span_retained_in_hippocampus": true,
+          "variant": "original",
+          "zero_context": {
+            "exact_match": true,
+            "normalized": "no",
+            "raw_output": "No"
+          }
+        },
+        {
+          "category": "sql_policy_fork",
+          "cls_v2_intrinsic": {
+            "escalated": false,
+            "exact_match": true,
+            "latency_ms": 249.121,
+            "normalized": "DENY",
+            "raw_output": "DENY"
+          },
+          "cls_vs_full_agreed": true,
+          "depth_frac": 0.84,
+          "expected": "DENY",
+          "full_kv": {
+            "available": true,
+            "exact_match": true,
+            "latency_ms": 295.153,
+            "normalized": "DENY",
+            "raw_output": "DENY"
+          },
+          "next_token_kl_nats": 0.000151,
+          "probe_id": "intrinsic_sql_deny_policy",
+          "span_retained_in_hippocampus": true,
+          "variant": "original",
+          "zero_context": {
+            "exact_match": true,
+            "normalized": "DENY",
+            "raw_output": "DENY"
+          }
+        },
+        {
+          "category": "french_id",
+          "cls_v2_intrinsic": {
+            "escalated": false,
+            "exact_match": true,
+            "latency_ms": 857.735,
+            "normalized": "FR-9184-42K",
+            "raw_output": "FR-9184-42K"
+          },
+          "cls_vs_full_agreed": true,
+          "depth_frac": 0.12,
+          "expected": "FR-9184-42K",
+          "full_kv": {
+            "available": true,
+            "exact_match": true,
+            "latency_ms": 949.542,
+            "normalized": "FR-9184-42K",
+            "raw_output": "FR-9184-42K"
+          },
+          "next_token_kl_nats": 0.0,
+          "probe_id": "intrinsic_fr_contract_id_flipped",
+          "span_retained_in_hippocampus": true,
+          "variant": "flipped",
+          "zero_context": {
+            "exact_match": false,
+            "normalized": "I do not have the necessary context to provide the exact official French contract reference ID",
+            "raw_output": "I do not have the necessary context to provide the exact official French contract reference ID."
+          }
+        },
+        {
+          "category": "french_negation",
+          "cls_v2_intrinsic": {
+            "escalated": false,
+            "exact_match": true,
+            "latency_ms": 176.049,
+            "normalized": "yes",
+            "raw_output": "Yes"
+          },
+          "cls_vs_full_agreed": true,
+          "depth_frac": 0.5,
+          "expected": "Yes",
+          "full_kv": {
+            "available": true,
+            "exact_match": true,
+            "latency_ms": 215.13,
+            "normalized": "yes",
+            "raw_output": "Yes"
+          },
+          "next_token_kl_nats": 1.4e-05,
+          "probe_id": "intrinsic_fr_negation_fork_flipped",
+          "span_retained_in_hippocampus": true,
+          "variant": "flipped",
+          "zero_context": {
+            "exact_match": false,
+            "normalized": "no",
+            "raw_output": "No"
+          }
+        },
+        {
+          "category": "sql_policy_fork",
+          "cls_v2_intrinsic": {
+            "escalated": false,
+            "exact_match": true,
+            "latency_ms": 173.499,
+            "normalized": "ALLOW",
+            "raw_output": "ALLOW"
+          },
+          "cls_vs_full_agreed": true,
+          "depth_frac": 0.84,
+          "expected": "ALLOW",
+          "full_kv": {
+            "available": true,
+            "exact_match": true,
+            "latency_ms": 206.348,
+            "normalized": "ALLOW",
+            "raw_output": "ALLOW"
+          },
+          "next_token_kl_nats": 0.000208,
+          "probe_id": "intrinsic_sql_allow_policy_flipped",
+          "span_retained_in_hippocampus": true,
+          "variant": "flipped",
+          "zero_context": {
+            "exact_match": false,
+            "normalized": "DENY",
+            "raw_output": "DENY"
+          }
+        }
+      ],
+      "register_bytes": 18160820,
+      "salience_mode": "intrinsic",
+      "suite": "intrinsic_zero_regex",
+      "variants": {
+        "flipped": {
+          "cls_v2_intrinsic_accuracy": 1.0,
+          "cls_vs_full_agreement": 1.0,
+          "context_tokens": 16384,
+          "full_kv_accuracy": 1.0,
+          "full_kv_status": "OK",
+          "mean_next_token_kl_nats": 7.4e-05,
+          "prefill_plus_materialize_ms": 16379.336,
+          "probes": [
+            {
+              "category": "french_id",
+              "cls_v2_intrinsic": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 857.735,
+                "normalized": "FR-9184-42K",
+                "raw_output": "FR-9184-42K"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.12,
+              "expected": "FR-9184-42K",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 949.542,
+                "normalized": "FR-9184-42K",
+                "raw_output": "FR-9184-42K"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "intrinsic_fr_contract_id_flipped",
+              "span_retained_in_hippocampus": true,
+              "variant": "flipped",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "I do not have the necessary context to provide the exact official French contract reference ID",
+                "raw_output": "I do not have the necessary context to provide the exact official French contract reference ID."
+              }
+            },
+            {
+              "category": "french_negation",
+              "cls_v2_intrinsic": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 176.049,
+                "normalized": "yes",
+                "raw_output": "Yes"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "Yes",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 215.13,
+                "normalized": "yes",
+                "raw_output": "Yes"
+              },
+              "next_token_kl_nats": 1.4e-05,
+              "probe_id": "intrinsic_fr_negation_fork_flipped",
+              "span_retained_in_hippocampus": true,
+              "variant": "flipped",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "no",
+                "raw_output": "No"
+              }
+            },
+            {
+              "category": "sql_policy_fork",
+              "cls_v2_intrinsic": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 173.499,
+                "normalized": "ALLOW",
+                "raw_output": "ALLOW"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.84,
+              "expected": "ALLOW",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 206.348,
+                "normalized": "ALLOW",
+                "raw_output": "ALLOW"
+              },
+              "next_token_kl_nats": 0.000208,
+              "probe_id": "intrinsic_sql_allow_policy_flipped",
+              "span_retained_in_hippocampus": true,
+              "variant": "flipped",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "DENY",
+                "raw_output": "DENY"
+              }
+            }
+          ],
+          "register_bytes": 18160820,
+          "zero_context_accuracy": 0.0
+        },
+        "original": {
+          "cls_v2_intrinsic_accuracy": 1.0,
+          "cls_vs_full_agreement": 1.0,
+          "context_tokens": 16384,
+          "full_kv_accuracy": 1.0,
+          "full_kv_status": "OK",
+          "mean_next_token_kl_nats": 5.1e-05,
+          "prefill_plus_materialize_ms": 16372.112,
+          "probes": [
+            {
+              "category": "french_id",
+              "cls_v2_intrinsic": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 867.68,
+                "normalized": "FR-7721-88B",
+                "raw_output": "FR-7721-88B"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.12,
+              "expected": "FR-7721-88B",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 952.185,
+                "normalized": "FR-7721-88B",
+                "raw_output": "FR-7721-88B"
+              },
+              "next_token_kl_nats": 1e-06,
+              "probe_id": "intrinsic_fr_contract_id",
+              "span_retained_in_hippocampus": true,
+              "variant": "original",
+              "zero_context": {
+                "exact_match": false,
+                "normalized": "I do not have the necessary context to provide the exact official French contract reference ID",
+                "raw_output": "I do not have the necessary context to provide the exact official French contract reference ID."
+              }
+            },
+            {
+              "category": "french_negation",
+              "cls_v2_intrinsic": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 174.836,
+                "normalized": "no",
+                "raw_output": "No"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "No",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 214.839,
+                "normalized": "no",
+                "raw_output": "No"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "intrinsic_fr_negation_fork",
+              "span_retained_in_hippocampus": true,
+              "variant": "original",
+              "zero_context": {
+                "exact_match": true,
+                "normalized": "no",
+                "raw_output": "No"
+              }
+            },
+            {
+              "category": "sql_policy_fork",
+              "cls_v2_intrinsic": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 249.121,
+                "normalized": "DENY",
+                "raw_output": "DENY"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.84,
+              "expected": "DENY",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 295.153,
+                "normalized": "DENY",
+                "raw_output": "DENY"
+              },
+              "next_token_kl_nats": 0.000151,
+              "probe_id": "intrinsic_sql_deny_policy",
+              "span_retained_in_hippocampus": true,
+              "variant": "original",
+              "zero_context": {
+                "exact_match": true,
+                "normalized": "DENY",
+                "raw_output": "DENY"
+              }
+            }
+          ],
+          "register_bytes": 18160820,
+          "zero_context_accuracy": 0.6667
+        }
+      },
+      "zero_context_accuracy": 0.3333,
+      "zero_regex_enforced": true
+    },
+    "ruler_niah": {
+      "lengths_tested": [
+        4096,
+        16384,
+        32768
+      ],
+      "register_bytes_strictly_o1_flat": true,
+      "results_by_length": [
+        {
+          "cls_v2": {
+            "accuracy": 1.0,
+            "escalations": 0,
+            "exact_matches": 4,
+            "hippocampus_valid_tokens": 1108,
+            "peak_vram_bytes": 26481288192,
+            "physical_tensor_bytes": 18160820,
+            "prefill_plus_materialize_ms": 10684.842,
+            "register_bytes": 18160820
+          },
+          "cls_vs_full_agreement": 1.0,
+          "context_tokens": 4096,
+          "full_kv": {
+            "accuracy": 1.0,
+            "error": null,
+            "exact_matches": 4,
+            "kv_cache_bytes": 129982624,
+            "oom": false,
+            "peak_vram_bytes": 16413461504,
+            "prefill_ms": 5873.543,
+            "status": "OK"
+          },
+          "mean_next_token_kl_nats": 0.889408,
+          "num_probes": 4,
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 1252.319,
+                "normalized": "MK-F422-36FE-535A",
+                "raw_output": "MK-F422-36FE-535A",
+                "spill_reason": "WITHIN_CAPACITY"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.1,
+              "expected": "MK-F422-36FE-535A",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1192.185,
+                "normalized": "MK-F422-36FE-535A",
+                "raw_output": "MK-F422-36FE-535A"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "mk_niah_10",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1613.538,
+                "normalized": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1",
+                "raw_output": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1"
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 1102.711,
+                "normalized": "MK-7DF5-DE03-24EA",
+                "raw_output": "MK-7DF5-DE03-24EA",
+                "spill_reason": "WITHIN_CAPACITY"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "MK-7DF5-DE03-24EA",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1042.517,
+                "normalized": "MK-7DF5-DE03-24EA",
+                "raw_output": "MK-7DF5-DE03-24EA"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "mk_niah_50",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1382.215,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 1174.843,
+                "normalized": "MK-0CB8-57DF-C867",
+                "raw_output": "MK-0CB8-57DF-C867",
+                "spill_reason": "WITHIN_CAPACITY"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.9,
+              "expected": "MK-0CB8-57DF-C867",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1106.802,
+                "normalized": "MK-0CB8-57DF-C867",
+                "raw_output": "MK-0CB8-57DF-C867"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "mk_niah_90",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1368.957,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "multihop_tracking",
+              "cls_v2": {
+                "escalated": false,
+                "exact_match": true,
+                "latency_ms": 1333.616,
+                "normalized": "VAL-E8D6-0C66-0962",
+                "raw_output": "VAL-E8D6-0C66-0962",
+                "spill_reason": "WITHIN_CAPACITY"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.52,
+              "expected": "VAL-E8D6-0C66-0962",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1267.539,
+                "normalized": "VAL-E8D6-0C66-0962",
+                "raw_output": "VAL-E8D6-0C66-0962"
+              },
+              "next_token_kl_nats": 3.55763,
+              "probe_id": "multihop_3hop",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1592.365,
+                "normalized": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\",
+                "raw_output": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\"
+              }
+            }
+          ],
+          "zero_context": {
+            "accuracy": 0.0,
+            "exact_matches": 0,
+            "memory_bytes": 0
+          }
+        },
+        {
+          "cls_v2": {
+            "accuracy": 1.0,
+            "escalations": 4,
+            "exact_matches": 4,
+            "hippocampus_valid_tokens": 1233,
+            "peak_vram_bytes": 26490825216,
+            "physical_tensor_bytes": 18160820,
+            "prefill_plus_materialize_ms": 33701.621,
+            "register_bytes": 18160820
+          },
+          "cls_vs_full_agreement": 1.0,
+          "context_tokens": 16384,
+          "full_kv": {
+            "accuracy": 1.0,
+            "error": null,
+            "exact_matches": 4,
+            "kv_cache_bytes": 331309216,
+            "oom": false,
+            "peak_vram_bytes": 17011772928,
+            "prefill_ms": 10411.232,
+            "status": "OK"
+          },
+          "mean_next_token_kl_nats": 0.375704,
+          "num_probes": 4,
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1338.551,
+                "normalized": "MK-84A9-431B-9508",
+                "raw_output": "MK-84A9-431B-9508",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.1,
+              "expected": "MK-84A9-431B-9508",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1446.713,
+                "normalized": "MK-84A9-431B-9508",
+                "raw_output": "MK-84A9-431B-9508"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "mk_niah_10",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1590.815,
+                "normalized": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1",
+                "raw_output": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1"
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1282.444,
+                "normalized": "MK-035A-DEE8-0977",
+                "raw_output": "MK-035A-DEE8-0977",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "MK-035A-DEE8-0977",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1364.745,
+                "normalized": "MK-035A-DEE8-0977",
+                "raw_output": "MK-035A-DEE8-0977"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "mk_niah_50",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1412.277,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1173.088,
+                "normalized": "MK-BE26-36BD-1285",
+                "raw_output": "MK-BE26-36BD-1285",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.9,
+              "expected": "MK-BE26-36BD-1285",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1280.315,
+                "normalized": "MK-BE26-36BD-1285",
+                "raw_output": "MK-BE26-36BD-1285"
+              },
+              "next_token_kl_nats": 0.0,
+              "probe_id": "mk_niah_90",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1371.242,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "multihop_tracking",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1249.822,
+                "normalized": "VAL-C2C9-3E8A-EF27",
+                "raw_output": "VAL-C2C9-3E8A-EF27",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.52,
+              "expected": "VAL-C2C9-3E8A-EF27",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1368.755,
+                "normalized": "VAL-C2C9-3E8A-EF27",
+                "raw_output": "VAL-C2C9-3E8A-EF27"
+              },
+              "next_token_kl_nats": 1.502817,
+              "probe_id": "multihop_3hop",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1576.13,
+                "normalized": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\",
+                "raw_output": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\"
+              }
+            }
+          ],
+          "zero_context": {
+            "accuracy": 0.0,
+            "exact_matches": 0,
+            "memory_bytes": 0
+          }
+        },
+        {
+          "cls_v2": {
+            "accuracy": 0.75,
+            "escalations": 4,
+            "exact_matches": 3,
+            "hippocampus_valid_tokens": 1288,
+            "peak_vram_bytes": 26490956288,
+            "physical_tensor_bytes": 18160820,
+            "prefill_plus_materialize_ms": 66501.369,
+            "register_bytes": 18160820
+          },
+          "cls_vs_full_agreement": 0.75,
+          "context_tokens": 32768,
+          "full_kv": {
+            "accuracy": 0.75,
+            "error": null,
+            "exact_matches": 3,
+            "kv_cache_bytes": 599744672,
+            "oom": false,
+            "peak_vram_bytes": 17599100416,
+            "prefill_ms": 102740.333,
+            "status": "OK"
+          },
+          "mean_next_token_kl_nats": 3.159474,
+          "num_probes": 4,
+          "offset_mode": "fast_tokenizer",
+          "probes": [
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1259.26,
+                "normalized": "MK-2E28-CC8C-98B7",
+                "raw_output": "MK-2E28-CC8C-98B7",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.1,
+              "expected": "MK-2E28-CC8C-98B7",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1587.487,
+                "normalized": "MK-2E28-CC8C-98B7",
+                "raw_output": "MK-2E28-CC8C-98B7"
+              },
+              "next_token_kl_nats": 0.003577,
+              "probe_id": "mk_niah_10",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1595.786,
+                "normalized": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1",
+                "raw_output": "I do not have access to any specific passkeys or private information, including the passkey for KEY-ALPHA-1"
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1323.088,
+                "normalized": "MK-D0B8-19A4-8E29",
+                "raw_output": "MK-D0B8-19A4-8E29",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.5,
+              "expected": "MK-D0B8-19A4-8E29",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1712.288,
+                "normalized": "MK-D0B8-19A4-8E29",
+                "raw_output": "MK-D0B8-19A4-8E29"
+              },
+              "next_token_kl_nats": 0.000128,
+              "probe_id": "mk_niah_50",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1431.261,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "mk_niah",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": true,
+                "latency_ms": 1244.646,
+                "normalized": "MK-4CAE-7382-7920",
+                "raw_output": "MK-4CAE-7382-7920",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": true,
+              "depth_frac": 0.9,
+              "expected": "MK-4CAE-7382-7920",
+              "full_kv": {
+                "available": true,
+                "exact_match": true,
+                "latency_ms": 1581.863,
+                "normalized": "MK-4CAE-7382-7920",
+                "raw_output": "MK-4CAE-7382-7920"
+              },
+              "next_token_kl_nats": 0.000305,
+              "probe_id": "mk_niah_90",
+              "span_retained_in_hippocampus": true,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1373.487,
+                "normalized": "I do not have access to any specific passkeys or private information like the one you are requesting",
+                "raw_output": "I do not have access to any specific passkeys or private information like the one you are requesting."
+              }
+            },
+            {
+              "category": "multihop_tracking",
+              "cls_v2": {
+                "escalated": true,
+                "exact_match": false,
+                "latency_ms": 489.094,
+                "normalized": "VAR-ALPHA-1",
+                "raw_output": "VAR-ALPHA-1",
+                "spill_reason": "CAPACITY_EXCEEDED"
+              },
+              "cls_vs_full_agreed": false,
+              "depth_frac": 0.52,
+              "expected": "VAL-B717-00DA-2646",
+              "full_kv": {
+                "available": true,
+                "exact_match": false,
+                "latency_ms": 1595.139,
+                "normalized": "MK-4CAE-7382-7920",
+                "raw_output": "MK-4CAE-7382-7920"
+              },
+              "next_token_kl_nats": 12.633885,
+              "probe_id": "multihop_3hop",
+              "span_retained_in_hippocampus": false,
+              "zero_context": {
+                "exact_match": false,
+                "latency_ms": 1584.034,
+                "normalized": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\",
+                "raw_output": "The provided information only describes a variable chain: VAR-ALPHA-1 $\\rightarrow$ VAR-BETA-2 $\\"
+              }
+            }
+          ],
+          "zero_context": {
+            "accuracy": 0.0,
+            "exact_matches": 0,
+            "memory_bytes": 0
+          }
+        }
+      ],
+      "salience_mode": "hybrid",
+      "suite": "ruler_niah",
+      "zero_regex_enforced": false
+    },
+    "throughput_and_latency": {
+      "cls_v2": {
+        "hippocampus_bytes": 6292,
+        "hippocampus_prefill_calls": 1,
+        "materialize_session_ms": 790.127,
+        "neocortex_bytes": 18154528,
+        "physical_tensor_bytes": 18160820,
+        "prefill_ms": 33070.819,
+        "prefill_peak_vram_bytes": 26490825216,
+        "prefill_tok_per_s": 495.42,
+        "query_mean_ms": 178.659,
+        "query_p50_ms": 178.406,
+        "query_p95_ms": 180.087,
+        "query_peak_vram_bytes": 15456918016,
+        "query_peak_vram_per_gpu_bytes": [
+          8514665472,
+          7897232896
+        ],
+        "register_bytes": 18160820,
+        "register_bytes_flat_after_diff": true,
+        "session_kv_bytes": 43671712,
+        "update_diff_ms": 716.224,
+        "update_diff_speedup_vs_prefill": 46.17,
+        "update_diff_tokens": 87
+      },
+      "context_tokens": 16384,
+      "full_kv": {
+        "kv_cache_bytes": 331309216,
+        "oom": false,
+        "prefill_ms": 10440.303,
+        "prefill_peak_vram_bytes": 17011772928,
+        "prefill_tok_per_s": 1569.3,
+        "query_mean_ms": 216.127,
+        "query_p50_ms": 216.06,
+        "query_p95_ms": 216.802,
+        "query_peak_vram_bytes": 16170455552,
+        "query_peak_vram_per_gpu_bytes": [
+          8005480448,
+          8164975104
+        ],
+        "status": "OK"
+      },
+      "hardware": {
+        "cuda_available": true,
+        "cuda_version": "None",
+        "device_type": "cuda",
+        "gpu_name": "AMD Radeon RX 9060 XT",
+        "gpu_total_vram_bytes": 17095983104,
+        "torch_version": "2.13.0+rocm7.1"
+      },
+      "kernels": {
+        "causal_conv1d": {
+          "available": false,
+          "error": "ModuleNotFoundError: No module named 'causal_conv1d'",
+          "version": null
+        },
+        "compiled_fast_kernels_active": false,
+        "fla": {
+          "available": false,
+          "error": "ModuleNotFoundError: No module named 'fla'",
+          "version": null
+        },
+        "flash_attn": {
+          "available": false,
+          "error": "ModuleNotFoundError: No module named 'flash_attn'",
+          "version": null
+        }
+      },
+      "max_new_tokens": 24,
+      "num_timed_queries": 10,
+      "offset_mode": "fast_tokenizer",
+      "query_p50_speedup_cls_vs_full": 1.211,
+      "suite": "throughput_and_latency"
+    }
+  },
+  "summary": {
+    "code_qa": {
+      "clean_cls_v2_e2e_fail_closed_acc": 1.0,
+      "clean_cls_v2_raw_acc": 0.5,
+      "clean_full_kv_acc": 1.0,
+      "cls_v2_e2e_flips_detected": 3,
+      "cls_v2_flips_detected": 0,
+      "defect_cls_v2_e2e_fail_closed_acc": 1.0,
+      "defect_cls_v2_raw_acc": 0.75,
+      "defect_full_kv_acc": 1.0,
+      "silent_false_passes": 0,
+      "spill_audit_passed": true
+    },
+    "document_qa": {
+      "after_cls_v2_acc": {
+        "16384": 1.0
+      },
+      "before_cls_v2_acc": {
+        "16384": 1.0
+      },
+      "register_bytes_o1_flat_all": true,
+      "update_diff_speedup_by_len": {
+        "16384": 30.54
+      }
+    },
+    "intrinsic_zero_regex": {
+      "cls_v2_intrinsic_acc": 1.0,
+      "cls_vs_full_agreement": 1.0,
+      "context_tokens": 16384,
+      "full_kv_acc": 1.0,
+      "mean_next_token_kl_nats": 6.2e-05,
+      "zero_ctx_acc": 0.3333,
+      "zero_regex_enforced": true
+    },
+    "ruler_niah": {
+      "cls_v2_acc_by_len": {
+        "16384": 1.0,
+        "32768": 0.75,
+        "4096": 1.0
+      },
+      "full_kv_acc_by_len": {
+        "16384": 1.0,
+        "32768": 0.75,
+        "4096": 1.0
+      },
+      "register_bytes_o1_flat": true,
+      "zero_ctx_acc_by_len": {
+        "16384": 0.0,
+        "32768": 0.0,
+        "4096": 0.0
+      }
+    },
+    "suites_executed": [
+      "ruler_niah",
+      "code_qa",
+      "document_qa",
+      "throughput_and_latency",
+      "intrinsic_zero_regex"
+    ],
+    "throughput_and_latency": {
+      "causal_conv1d_active": false,
+      "cls_v2_materialize_ms": 790.127,
+      "cls_v2_prefill_tok_per_s": 495.42,
+      "cls_v2_query_p50_ms": 178.406,
+      "cls_v2_update_diff_ms": 716.224,
+      "flash_attn_active": false,
+      "full_kv_query_p50_ms": 216.06,
+      "query_p50_speedup": 1.211
+    },
+    "total_wall_seconds": 568.958
+  },
+  "timestamp_utc": "2026-12-25T15:51:19.877157+00:00"
+}

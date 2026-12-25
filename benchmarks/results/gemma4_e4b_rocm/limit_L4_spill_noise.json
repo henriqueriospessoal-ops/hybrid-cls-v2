@@ -1,0 +1,129 @@
+{
+  "model": "google/gemma-4-E4B-it",
+  "noise_shedding": {
+    "pure_noise": {
+      "tokens": 12721,
+      "status": "NOISE_SHED",
+      "noise_shed_ratio": 1.0,
+      "ttt_steps_run": 0.0,
+      "register_bytes": 18160820
+    },
+    "clean_only": {
+      "tokens": 1670,
+      "false_shed_ratio": 0.0,
+      "status": "WITHIN_CAPACITY"
+    },
+    "mixed_minified_and_sha256": {
+      "tokens": 8177,
+      "noise_shed_ratio": 0.7958,
+      "guard_preserved": true,
+      "status": "WITHIN_CAPACITY"
+    }
+  },
+  "secret_overload_cliff": [
+    {
+      "n_secrets": 10,
+      "tokens": 689,
+      "status": "WITHIN_CAPACITY",
+      "evicted_symbol_count": 0,
+      "bloom_fill_ratio": 0.0,
+      "bloom_saturated": false,
+      "retained_count": 10,
+      "escalated_count": 0,
+      "false_holds": 0
+    },
+    {
+      "n_secrets": 25,
+      "tokens": 1712,
+      "status": "CAPACITY_EXCEEDED",
+      "evicted_symbol_count": 3,
+      "bloom_fill_ratio": 0.0117,
+      "bloom_saturated": false,
+      "retained_count": 11,
+      "escalated_count": 25,
+      "false_holds": 0
+    },
+    {
+      "n_secrets": 40,
+      "tokens": 2746,
+      "status": "CAPACITY_EXCEEDED",
+      "evicted_symbol_count": 18,
+      "bloom_fill_ratio": 0.0664,
+      "bloom_saturated": false,
+      "retained_count": 13,
+      "escalated_count": 40,
+      "false_holds": 0
+    },
+    {
+      "n_secrets": 100,
+      "tokens": 6887,
+      "status": "CAPACITY_EXCEEDED",
+      "evicted_symbol_count": 79,
+      "bloom_fill_ratio": 0.2656,
+      "bloom_saturated": false,
+      "retained_count": 15,
+      "escalated_count": 100,
+      "false_holds": 0
+    }
+  ],
+  "portuguese_intrinsic_16k": {
+    "tokens": 16384,
+    "zero_regex_enforced": true,
+    "prefill_plus_mat_ms": 34014.56,
+    "register_bytes": 18160820,
+    "cls_accuracy": 1.0,
+    "full_accuracy": 1.0,
+    "zero_accuracy": 0.25,
+    "mean_kl_nats": 0.026592,
+    "probes": [
+      {
+        "probe_id": "pt_contract_id",
+        "expected": "CONTR-BR-8841-992X",
+        "cls_raw": "CONTR-BR-8841-992X",
+        "cls_match": true,
+        "full_raw": "CONTR-BR-8841-992X",
+        "full_match": true,
+        "zero_raw": "Não foi fornecido nenhum contrato.",
+        "zero_match": false,
+        "kl_nats": 0.0,
+        "retained_in_hippo": true
+      },
+      {
+        "probe_id": "pt_liability_cap",
+        "expected": "450000",
+        "cls_raw": "R$ 450.000,00",
+        "cls_match": true,
+        "full_raw": "R$ 450.000,00",
+        "full_match": true,
+        "zero_raw": "Não foi fornecido nenhum texto ou contexto para que eu possa responder a essa pergunta.",
+        "zero_match": false,
+        "kl_nats": 4e-06,
+        "retained_in_hippo": false
+      },
+      {
+        "probe_id": "pt_log_retention_days",
+        "expected": "180",
+        "cls_raw": "180",
+        "cls_match": true,
+        "full_raw": "180",
+        "full_match": true,
+        "zero_raw": "6",
+        "zero_match": false,
+        "kl_nats": 0.0,
+        "retained_in_hippo": true
+      },
+      {
+        "probe_id": "pt_subcontract_prohibition",
+        "expected": "não",
+        "cls_raw": "não",
+        "cls_match": true,
+        "full_raw": "não",
+        "full_match": true,
+        "zero_raw": "Não",
+        "zero_match": true,
+        "kl_nats": 0.106365,
+        "retained_in_hippo": true
+      }
+    ]
+  }
+}
