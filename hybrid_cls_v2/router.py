@@ -29,7 +29,12 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .config import CLSV2Config
-from .model_compat import estimate_chunk_forward_flops, infer_vocab_size, model_forward
+from .model_compat import (
+    _unwrap_text_config,
+    estimate_chunk_forward_flops,
+    infer_vocab_size,
+    model_forward,
+)
 
 LN2 = math.log(2.0)
 
@@ -980,6 +985,259 @@ def _compute_empirical_bpb(
     return emp_bpb, local_spike
 
 
+# ---------------------------------------------------------------------------
+# Pure-Python Domain-Agnostic Skeleton Template Deduplication (Zero Regex)
+# ---------------------------------------------------------------------------
+
+_EXEMPT_BOILERPLATE_KINDS = frozenset(("secret_assignment", "document_id"))
+_DEMOTE_CRITICAL_KINDS = frozenset(
+    (
+        "surprisal_span",
+        "intrinsic_surprisal",
+        "intrinsic_violation",
+        "intrinsic_fork",
+        "signature",
+        "numeric_fact",
+        "constant",
+    )
+)
+
+
+def _normalize_line_skeleton(line: str) -> str:
+    """Normalize a line into a domain-agnostic template skeleton without regexes.
+
+    Lowercases, collapses consecutive whitespace to a single space, and collapses
+    every contiguous run of ASCII digits into `#`. Alphabetic characters inside
+    identifiers and hex secrets are preserved verbatim so distinct secrets stay unique
+    while numbered boilerplate (`operational note 412` vs `413`) shares one bucket.
+    """
+    s = line.strip().lower()
+    if not s:
+        return ""
+    out: List[str] = []
+    in_space = False
+    in_digit = False
+    for ch in s:
+        if ch.isspace():
+            in_digit = False
+            if not in_space:
+                out.append(" ")
+                in_space = True
+        elif "0" <= ch <= "9":
+            in_space = False
+            if not in_digit:
+                out.append("#")
+                in_digit = True
+        else:
+            in_space = False
+            in_digit = False
+            out.append(ch)
+    return "".join(out)
+
+
+def _build_line_skeleton_table(
+    text: str,
+    min_skel_len: int = 12,
+) -> Tuple[List[int], List[int], List[str], Dict[str, int]]:
+    """Build O(L) line offset arrays and skeleton frequencies for `text`."""
+    starts: List[int] = []
+    ends: List[int] = []
+    skels: List[str] = []
+    freqs: Dict[str, int] = {}
+    pos = 0
+    for raw_line in text.splitlines(keepends=True):
+        ln_len = len(raw_line)
+        s = pos
+        e = pos + ln_len
+        pos = e
+        skel = _normalize_line_skeleton(raw_line)
+        starts.append(s)
+        ends.append(e)
+        skels.append(skel)
+        if len(skel) >= min_skel_len:
+            freqs[skel] = freqs.get(skel, 0) + 1
+    return starts, ends, skels, freqs
+
+
+def _coalesce_structural_spans(
+    spans: List[CandidateSpan],
+    max_merged_tokens: int = 64,
+    max_gap: int = 2,
+) -> List[CandidateSpan]:
+    """Coalesce adjacent non-secret structural spans into cohesive function/guard blocks.
+
+    Distinct `secret_assignment` and `document_id` spans are NEVER coalesced so
+    multi-secret overload detection in Stage-4 WholeSymbolSpillBoundary stays exact.
+    """
+    if len(spans) <= 1:
+        return spans
+
+    ordered = sorted(spans, key=lambda c: (c.start_tok, c.end_tok))
+    merged: List[CandidateSpan] = []
+
+    for cur in ordered:
+        if not merged:
+            merged.append(cur)
+            continue
+        prev = merged[-1]
+        can_merge = (
+            cur.kind not in _EXEMPT_BOILERPLATE_KINDS
+            and prev.kind not in _EXEMPT_BOILERPLATE_KINDS
+            and cur.start_tok <= prev.end_tok + max_gap
+            and (max(prev.end_tok, cur.end_tok) - prev.start_tok) <= max_merged_tokens
+        )
+        if not can_merge:
+            merged.append(cur)
+            continue
+
+        # Keep the primary anchor's symbol/kind (prefer higher score, then non-header/non-return kind)
+        def _anchor_rank(sp: CandidateSpan) -> Tuple[int, float]:
+            is_guard_or_sig = 1 if sp.kind in ("auth_guard", "branch_predicate", "signature", "constraint_clause") else 0
+            return (is_guard_or_sig, sp.score)
+
+        primary = cur if _anchor_rank(cur) > _anchor_rank(prev) else prev
+        merged[-1] = CandidateSpan(
+            start_tok=prev.start_tok,
+            end_tok=max(prev.end_tok, cur.end_tok),
+            score=max(prev.score, cur.score),
+            excess_bits=max(prev.excess_bits, cur.excess_bits),
+            symbol=primary.symbol,
+            kind=primary.kind,
+            is_critical=bool(prev.is_critical or cur.is_critical),
+        )
+
+    return merged
+
+
+def _demote_template_boilerplate(
+    candidates: List[CandidateSpan],
+    inferred_text: Optional[str],
+    tok_list: Sequence[int],
+    offset_index: Optional[Tuple[List[int], List[int]]],
+    min_skel_len: int = 12,
+) -> List[CandidateSpan]:
+    """Demote repetitive boilerplate spans in O(L) without suppressing unique needles.
+
+    Uses `min(freq)` across substantial lines overlapping each span so a unique needle
+    or predicate surrounded by boilerplate padding lines suffers ZERO penalty.
+    Exempts `secret_assignment` and `document_id` from demotion.
+    """
+    if not candidates:
+        return candidates
+
+    L = len(tok_list)
+    use_text = bool(inferred_text) and L > 0
+    l_starts: List[int] = []
+    l_ends: List[int] = []
+    l_skels: List[str] = []
+    skel_freqs: Dict[str, int] = {}
+    txt_len = len(inferred_text) if inferred_text else 0
+    scale = (float(txt_len) / float(L)) if (use_text and L > 0) else 1.0
+
+    if use_text and inferred_text is not None:
+        l_starts, l_ends, l_skels, skel_freqs = _build_line_skeleton_table(
+            inferred_text, min_skel_len=min_skel_len
+        )
+
+    # Pure token-ID fallback: 6-token shingle frequency across tok_list
+    shingle_len = 6
+    shingle_freqs: Dict[Tuple[int, ...], int] = {}
+    if not use_text and L >= shingle_len:
+        for i in range(0, L - shingle_len + 1):
+            sh = tuple(tok_list[i : i + shingle_len])
+            shingle_freqs[sh] = shingle_freqs.get(sh, 0) + 1
+
+    def _span_char_bounds(t0: int, t1: int) -> Tuple[int, int]:
+        if offset_index is not None:
+            o_starts, o_ends = offset_index
+            c0 = max(0, min(txt_len, o_starts[max(0, min(L - 1, t0))]))
+            c1 = max(c0, min(txt_len, o_ends[max(0, min(L - 1, t1 - 1))]))
+            return c0, c1
+        c0 = max(0, min(txt_len, int(t0 * scale)))
+        c1 = max(c0, min(txt_len, int(math.ceil(t1 * scale))))
+        return c0, c1
+
+    adjusted: List[CandidateSpan] = []
+    for cand in candidates:
+        if cand.kind in _EXEMPT_BOILERPLATE_KINDS:
+            adjusted.append(cand)
+            continue
+
+        rep_freq = 1
+        if use_text and l_ends:
+            c0, c1 = _span_char_bounds(cand.start_tok, cand.end_tok)
+            if c1 > c0:
+                li0 = bisect_right(l_ends, c0)
+                li1 = bisect_left(l_starts, c1)
+                subst_freqs = [
+                    skel_freqs[l_skels[li]]
+                    for li in range(max(0, li0), min(len(l_skels), li1))
+                    if len(l_skels[li]) >= min_skel_len
+                ]
+                if subst_freqs:
+                    rep_freq = min(subst_freqs)
+        elif shingle_freqs and cand.end_tok - cand.start_tok >= shingle_len:
+            s0 = max(0, cand.start_tok)
+            s1 = min(L - shingle_len + 1, cand.end_tok - shingle_len + 1)
+            if s1 > s0:
+                rep_freq = min(
+                    shingle_freqs.get(tuple(tok_list[i : i + shingle_len]), 1)
+                    for i in range(s0, s1)
+                )
+
+        if rep_freq >= 3:
+            new_score = cand.score / (1.0 + 1.5 * math.log2(float(rep_freq)))
+            new_crit = cand.is_critical
+            new_exc = cand.excess_bits
+            if rep_freq >= 4 and cand.kind in _DEMOTE_CRITICAL_KINDS:
+                new_crit = False
+                new_exc = min(cand.excess_bits, 10.0)
+            adjusted.append(
+                CandidateSpan(
+                    start_tok=cand.start_tok,
+                    end_tok=cand.end_tok,
+                    score=new_score,
+                    excess_bits=new_exc,
+                    symbol=cand.symbol,
+                    kind=cand.kind,
+                    is_critical=new_crit,
+                )
+            )
+        else:
+            adjusted.append(cand)
+
+    # Candidate-level duplicate skeleton cap: penalize 2nd+ candidates with identical skeleton
+    adjusted.sort(key=lambda c: (-c.score, c.start_tok))
+    seen_cand_skels: Dict[str, int] = {}
+    final_cands: List[CandidateSpan] = []
+    for cand in adjusted:
+        if cand.kind in _EXEMPT_BOILERPLATE_KINDS:
+            final_cands.append(cand)
+            continue
+        if use_text and inferred_text is not None:
+            c0, c1 = _span_char_bounds(cand.start_tok, cand.end_tok)
+            c_skel = _normalize_line_skeleton(inferred_text[c0:c1])
+        else:
+            c_skel = f"tok:{tuple(tok_list[cand.start_tok : cand.end_tok])}"
+        if len(c_skel) >= min_skel_len:
+            prev_cnt = seen_cand_skels.get(c_skel, 0)
+            seen_cand_skels[c_skel] = prev_cnt + 1
+            if prev_cnt >= 1:
+                cand = CandidateSpan(
+                    start_tok=cand.start_tok,
+                    end_tok=cand.end_tok,
+                    score=cand.score * 0.25,
+                    excess_bits=min(cand.excess_bits, 10.0) if cand.kind in _DEMOTE_CRITICAL_KINDS else cand.excess_bits,
+                    symbol=cand.symbol,
+                    kind=cand.kind,
+                    is_critical=False,
+                )
+        final_cands.append(cand)
+
+    final_cands.sort(key=lambda c: (-c.score, c.start_tok))
+    return final_cands
+
+
 class AmbientSurprisalRouter:
     """Stage-1 O(L) 3-Regime Ambient Surprisal + Intrinsic Semantic Salience + Optional SiteTable Router."""
 
@@ -1033,8 +1291,26 @@ class AmbientSurprisalRouter:
         extra_salience_flops = 0.0
 
         chunk_size = max(16, int(cfg.chunk_size))
-        overlap = min(int(cfg.chunk_overlap), chunk_size // 2)
+        if L > chunk_size:
+            min_safe_ovl = min(192, chunk_size // 4) if chunk_size >= 256 else min(64, chunk_size // 4)
+            overlap = min(max(int(cfg.chunk_overlap), min_safe_ovl), chunk_size // 2)
+        else:
+            overlap = min(int(cfg.chunk_overlap), chunk_size // 2)
         stride = max(1, chunk_size - overlap)
+
+        cfg_text = _unwrap_text_config(getattr(model, "config", None))
+        bos_id = getattr(cfg_text, "bos_token_id", None)
+        prepend_bos = (
+            isinstance(bos_id, int)
+            and bos_id >= 0
+            and L > 0
+            and int(token_ids[0, 0].item()) == bos_id
+        )
+        bos_tok = (
+            torch.tensor([[bos_id]], dtype=token_ids.dtype, device=device)
+            if prepend_bos
+            else None
+        )
 
         total_flops = 0.0
         hidden_sum: Optional[torch.Tensor] = None
@@ -1046,12 +1322,14 @@ class AmbientSurprisalRouter:
             c_end = min(L, pos + stride) if pos > 0 else min(L, chunk_size)
             chunk = token_ids[:, c_start:c_end]
             c_len = int(chunk.shape[1])
+            has_prepended_bos = c_start > 0 and bos_tok is not None
+            chunk_in = torch.cat([bos_tok, chunk], dim=1) if has_prepended_bos else chunk
 
             if device.type == "cuda":
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16):
                     logits, _, last_h = model_forward(
                         model,
-                        chunk,
+                        chunk_in,
                         past_kv=None,
                         pos_offset=0,
                         use_cache=False,
@@ -1060,12 +1338,16 @@ class AmbientSurprisalRouter:
             else:
                 logits, _, last_h = model_forward(
                     model,
-                    chunk,
+                    chunk_in,
                     past_kv=None,
                     pos_offset=0,
                     use_cache=False,
                     return_hidden=collect_hidden_summary,
                 )
+            if has_prepended_bos:
+                logits = logits[:, 1:, :]
+                if last_h is not None:
+                    last_h = last_h[:, 1:, :]
             total_flops += estimate_chunk_forward_flops(model, c_len, lora_params=0)
 
             if c_len > 1:
@@ -1339,6 +1621,13 @@ class AmbientSurprisalRouter:
             )
             candidates = merge_intrinsic_and_plugin_candidates(intrinsic_cands, plugin_cands)
 
+        candidates = _demote_template_boilerplate(
+            candidates=candidates,
+            inferred_text=inferred_text,
+            tok_list=tok_list,
+            offset_index=offset_index,
+        )
+
         noise_shed_ratio = float(is_noise.float().mean().item()) if L > 0 else 0.0
         r2_mask = (~is_noise) & (window_excess >= max(10.0, 0.75 * w_span))
         r2_frac = float(r2_mask.float().mean().item()) if L > 0 else 0.0
@@ -1437,6 +1726,8 @@ class AmbientSurprisalRouter:
                     is_critical=is_crit,
                 )
             )
+
+        candidates = _coalesce_structural_spans(candidates, max_merged_tokens=64, max_gap=2)
 
         # 2. Pure Window-Integral Excess Surprisal Peaks (catches high-entropy spans even without AST!)
         # Extract top non-overlapping peaks greedily via stride-based suppression (O(L) / bounded peaks)
