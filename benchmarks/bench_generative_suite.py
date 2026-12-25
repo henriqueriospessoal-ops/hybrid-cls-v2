@@ -64,6 +64,7 @@ from hybrid_cls_v2 import (  # noqa: E402
     model_forward,
 )
 from hybrid_cls_v2.hippocampus import (  # noqa: E402
+    DeviceTaggedCacheSnapshot,
     _clone_cache_obj,
     _measure_cache_obj_bytes,
 )
@@ -95,20 +96,35 @@ ALL_SUITES = (
 
 def _sync_if_cuda(device: torch.device) -> None:
     if device.type == "cuda":
-        torch.cuda.synchronize()
+        for i in range(max(1, torch.cuda.device_count())):
+            torch.cuda.synchronize(i)
 
 
 def _reset_peak_vram(device: torch.device) -> None:
     if device.type == "cuda":
-        torch.cuda.synchronize()
-        torch.cuda.reset_peak_memory_stats()
+        for i in range(max(1, torch.cuda.device_count())):
+            torch.cuda.synchronize(i)
+            torch.cuda.reset_peak_memory_stats(i)
 
 
 def _peak_vram_bytes(device: torch.device) -> int:
     if device.type == "cuda":
-        torch.cuda.synchronize()
-        return int(torch.cuda.max_memory_allocated())
+        total = 0
+        for i in range(max(1, torch.cuda.device_count())):
+            torch.cuda.synchronize(i)
+            total += int(torch.cuda.max_memory_allocated(i))
+        return total
     return 0
+
+
+def _peak_vram_per_gpu_bytes(device: torch.device) -> List[int]:
+    if device.type == "cuda":
+        out: List[int] = []
+        for i in range(max(1, torch.cuda.device_count())):
+            torch.cuda.synchronize(i)
+            out.append(int(torch.cuda.max_memory_allocated(i)))
+        return out
+    return []
 
 
 def _cleanup_device(device: torch.device) -> None:
@@ -279,10 +295,13 @@ def get_stop_token_ids(model: nn.Module, tokenizer: Any) -> Set[int]:
     if isinstance(tokenizer, ByteTokenizer):
         return set()
     stops: Set[int] = set()
+    cfg = getattr(model, "config", None)
+    text_cfg = getattr(cfg, "text_config", None) if cfg is not None else None
     for src in (
         getattr(tokenizer, "eos_token_id", None),
         getattr(getattr(model, "generation_config", None), "eos_token_id", None),
-        getattr(getattr(model, "config", None), "eos_token_id", None),
+        getattr(cfg, "eos_token_id", None),
+        getattr(text_cfg, "eos_token_id", None),
     ):
         if isinstance(src, int) and src >= 0:
             stops.add(src)
@@ -291,7 +310,7 @@ def get_stop_token_ids(model: nn.Module, tokenizer: Any) -> Set[int]:
                 if isinstance(item, int) and item >= 0:
                     stops.add(item)
     if hasattr(tokenizer, "convert_tokens_to_ids"):
-        for special in ("<|im_end|>", "<|endoftext|>", "<|eot_id|>"):
+        for special in ("<|im_end|>", "<|endoftext|>", "<|eot_id|>", "<turn|>", "<eos>"):
             try:
                 tid = tokenizer.convert_tokens_to_ids(special)
                 if isinstance(tid, int) and tid >= 0:
@@ -353,8 +372,11 @@ def normalize_and_match_answer(
 ) -> Tuple[bool, str]:
     """Grade generated short answer strictly and transparently."""
     cleaned = raw_output.strip()
-    # Strip any residual thinking tags if a model emits empty tags
-    cleaned = re.sub(r"<think>.*?</think>", "", cleaned, flags=re.DOTALL).strip()
+    # Strip any residual thinking tags if a model emits empty or reasoning tags
+    cleaned = re.sub(r"<think>.*?</think>", "", cleaned, flags=re.DOTALL)
+    cleaned = re.sub(r"<\|thought\|?>.*?<thought\|>", "", cleaned, flags=re.DOTALL)
+    cleaned = re.sub(r"<\|channel>thought.*?<channel\|>", "", cleaned, flags=re.DOTALL)
+    cleaned = cleaned.strip()
     lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
     first_line = lines[0] if lines else ""
     first_line = re.sub(r"^(?:Answer|Final Answer|Output)\s*:\s*", "", first_line, flags=re.IGNORECASE)
@@ -420,6 +442,12 @@ def load_gpu_model_for_suite(
     os.environ.setdefault("UNSLOTH_COMPILE_DISABLE", "1")
 
     model_src = checkpoint if checkpoint else model_id
+    if checkpoint and (Path(checkpoint) / "q4_0_cache_meta.json").is_file():
+        from hybrid_cls_v2.gemma4_q4_loader import load_gemma4_q4_0_model
+
+        model, tokenizer, resolved_label = load_gemma4_q4_0_model(Path(checkpoint))
+        return model, tokenizer, resolved_label
+
     is_local_adapter = bool(
         checkpoint
         and (Path(model_src) / "adapter_config.json").is_file()
@@ -457,7 +485,7 @@ def load_gpu_model_for_suite(
         else:
             model = base_model
     except ImportError:
-        from transformers import AutoModelForCausalLM, AutoTokenizer  # type: ignore
+        from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer  # type: ignore
 
         tok_src = model_id if is_local_adapter else model_src
         tok_kwargs: Dict[str, Any] = {"trust_remote_code": True}
@@ -466,10 +494,45 @@ def load_gpu_model_for_suite(
         tokenizer = AutoTokenizer.from_pretrained(tok_src, **tok_kwargs)
 
         mdl_kwargs: Dict[str, Any] = {
-            "torch_dtype": torch.bfloat16,
+            "dtype": torch.bfloat16,
             "device_map": "auto",
             "trust_remote_code": True,
         }
+        if torch.cuda.device_count() > 1 and not load_in_4bit:
+            try:
+                cfg_obj = AutoConfig.from_pretrained(tok_src, **tok_kwargs)
+            except Exception:
+                cfg_obj = None
+            text_cfg = getattr(cfg_obj, "text_config", None) if cfg_obj is not None else None
+            n_layers = int(getattr(text_cfg, "num_hidden_layers", 0) or 0)
+            if getattr(cfg_obj, "model_type", None) == "gemma4" and n_layers > 0:
+                has_ple = bool(getattr(text_cfg, "hidden_size_per_layer_input", 0) or 0)
+                split_at = max(1, n_layers // 10) if has_ple else (n_layers // 2)
+                dmap: Dict[str, Any] = {
+                    "model.language_model.embed_tokens": 0,
+                    "model.language_model.per_layer_model_projection": 0,
+                    "model.language_model.per_layer_projection_norm": 0,
+                    "model.language_model.rotary_emb": 0,
+                    "model.vision_tower": "cpu",
+                    "model.audio_tower": "cpu",
+                    "model.embed_vision": "cpu",
+                    "model.embed_audio": "cpu",
+                    "lm_head": 0,
+                }
+                if has_ple:
+                    dmap["model.language_model.embed_tokens_per_layer"] = 0
+                for li in range(n_layers):
+                    dmap[f"model.language_model.layers.{li}"] = 0 if li < split_at else 1
+                dmap["model.language_model.norm"] = 1
+                mdl_kwargs["device_map"] = dmap
+            else:
+                max_mem: Dict[int, str] = {}
+                for gi in range(torch.cuda.device_count()):
+                    tot = int(torch.cuda.get_device_properties(gi).total_memory)
+                    frac = 0.72 if gi == 0 else 0.85
+                    gib = max(1, int((tot * frac) // (1024 ** 3)))
+                    max_mem[gi] = f"{gib}GiB"
+                mdl_kwargs["max_memory"] = max_mem
         if (not checkpoint or is_local_adapter) and model_revision:
             mdl_kwargs["revision"] = model_revision
         if load_in_4bit:
@@ -483,7 +546,11 @@ def load_gpu_model_for_suite(
                 )
             except Exception:
                 pass
-        base_model = AutoModelForCausalLM.from_pretrained(tok_src, **mdl_kwargs)
+        try:
+            base_model = AutoModelForCausalLM.from_pretrained(tok_src, **mdl_kwargs)
+        except TypeError:
+            mdl_kwargs["torch_dtype"] = mdl_kwargs.pop("dtype")
+            base_model = AutoModelForCausalLM.from_pretrained(tok_src, **mdl_kwargs)
         if is_local_adapter:
             from peft import PeftModel  # type: ignore
 
@@ -606,7 +673,7 @@ def prefill_full_kv_chunked(
         peak_vram = _peak_vram_bytes(device)
         kv_bytes = _measure_cache_obj_bytes(past_kv) if past_kv is not None else 0
         base_kv_cpu = (
-            _clone_cache_obj(past_kv, device=torch.device("cpu")) if past_kv is not None else None
+            DeviceTaggedCacheSnapshot.from_cache(past_kv) if past_kv is not None else None
         )
         del past_kv
         _cleanup_device(device)
@@ -662,7 +729,10 @@ def extend_full_kv_chunked(
     extra_len = int(extra_ids.shape[1])
     _cleanup_device(device)
     _reset_peak_vram(device)
-    past_kv = _clone_cache_obj(base_prefill.base_kv_cpu, device=device)
+    if isinstance(base_prefill.base_kv_cpu, DeviceTaggedCacheSnapshot):
+        past_kv = base_prefill.base_kv_cpu.restore(default_device=device)
+    else:
+        past_kv = _clone_cache_obj(base_prefill.base_kv_cpu, device=device)
     _sync_if_cuda(device)
     t0 = time.perf_counter()
     pos = 0
@@ -686,7 +756,7 @@ def extend_full_kv_chunked(
         peak_vram = _peak_vram_bytes(device)
         kv_bytes = _measure_cache_obj_bytes(past_kv) if past_kv is not None else 0
         ext_kv_cpu = (
-            _clone_cache_obj(past_kv, device=torch.device("cpu")) if past_kv is not None else None
+            DeviceTaggedCacheSnapshot.from_cache(past_kv) if past_kv is not None else None
         )
         del past_kv
         _cleanup_device(device)
@@ -818,11 +888,12 @@ def greedy_generate_full_kv(
     """Run incremental greedy decode over a resident Full O(L) KV cache snapshot."""
     device = query_ids.device
     # Materialize prefilled KV onto device BEFORE timing (mirrors warm resident KV cache serving)
-    resident_kv = (
-        _clone_cache_obj(prefill_res.base_kv_cpu, device=device)
-        if prefill_res.base_kv_cpu is not None
-        else None
-    )
+    if isinstance(prefill_res.base_kv_cpu, DeviceTaggedCacheSnapshot):
+        resident_kv = prefill_res.base_kv_cpu.restore(default_device=device)
+    elif prefill_res.base_kv_cpu is not None:
+        resident_kv = _clone_cache_obj(prefill_res.base_kv_cpu, device=device)
+    else:
+        resident_kv = None
     try:
         return _greedy_decode_loop(
             model=model,
@@ -2291,6 +2362,7 @@ def run_suite_d_throughput_and_latency(
         "query_mean_ms": round(statistics.mean(cls_query_lats), 3),
         "prefill_peak_vram_bytes": int(cls_prefill_peak_vram),
         "query_peak_vram_bytes": int(cls_query_peak_vram),
+        "query_peak_vram_per_gpu_bytes": _peak_vram_per_gpu_bytes(device),
         "register_bytes": int(reg.exact_bytes()),
         "physical_tensor_bytes": int(measure_physical_tensor_bytes(reg)),
         "neocortex_bytes": int(reg.neocortex_bytes()),
@@ -2321,35 +2393,49 @@ def run_suite_d_throughput_and_latency(
                 "peak_vram_bytes": int(full_pre.peak_vram_bytes),
             }
         else:
-            # One warmup full-KV query
-            _ = greedy_generate_full_kv(
-                model, tokenizer, full_pre, q_ids, max_new_tokens=max_new_tokens, stop_ids=stop_ids
-            )
-            _reset_peak_vram(device)
-            full_query_lats: List[float] = []
-            for _ in range(max(1, int(num_timed_queries))):
-                out_f = greedy_generate_full_kv(
-                    model,
-                    tokenizer,
-                    full_pre,
-                    q_ids,
-                    max_new_tokens=max_new_tokens,
-                    stop_ids=stop_ids,
+            try:
+                # One warmup full-KV query
+                _ = greedy_generate_full_kv(
+                    model, tokenizer, full_pre, q_ids, max_new_tokens=max_new_tokens, stop_ids=stop_ids
                 )
-                full_query_lats.append(out_f.latency_ms)
-            full_query_peak_vram = _peak_vram_bytes(device)
-            full_stats = {
-                "status": "OK",
-                "oom": False,
-                "prefill_ms": round(full_pre.prefill_ms, 3),
-                "prefill_tok_per_s": round(L / max(full_pre.prefill_ms / 1000.0, 1e-6), 2),
-                "query_p50_ms": round(_percentile(full_query_lats, 50.0), 3),
-                "query_p95_ms": round(_percentile(full_query_lats, 95.0), 3),
-                "query_mean_ms": round(statistics.mean(full_query_lats), 3),
-                "prefill_peak_vram_bytes": int(full_pre.peak_vram_bytes),
-                "query_peak_vram_bytes": int(full_query_peak_vram),
-                "kv_cache_bytes": int(full_pre.kv_bytes),
-            }
+                _cleanup_device(device)
+                _reset_peak_vram(device)
+                full_query_lats: List[float] = []
+                for _ in range(max(1, int(num_timed_queries))):
+                    out_f = greedy_generate_full_kv(
+                        model,
+                        tokenizer,
+                        full_pre,
+                        q_ids,
+                        max_new_tokens=max_new_tokens,
+                        stop_ids=stop_ids,
+                    )
+                    full_query_lats.append(out_f.latency_ms)
+                    _cleanup_device(device)
+                full_query_peak_vram = _peak_vram_bytes(device)
+                full_stats = {
+                    "status": "OK",
+                    "oom": False,
+                    "prefill_ms": round(full_pre.prefill_ms, 3),
+                    "prefill_tok_per_s": round(L / max(full_pre.prefill_ms / 1000.0, 1e-6), 2),
+                    "query_p50_ms": round(_percentile(full_query_lats, 50.0), 3),
+                    "query_p95_ms": round(_percentile(full_query_lats, 95.0), 3),
+                    "query_mean_ms": round(statistics.mean(full_query_lats), 3),
+                    "prefill_peak_vram_bytes": int(full_pre.peak_vram_bytes),
+                    "query_peak_vram_bytes": int(full_query_peak_vram),
+                    "query_peak_vram_per_gpu_bytes": _peak_vram_per_gpu_bytes(device),
+                    "kv_cache_bytes": int(full_pre.kv_bytes),
+                }
+            except Exception as exc:
+                _cleanup_device(device)
+                full_stats = {
+                    "status": "OOM" if _is_oom_error(exc) else "ERROR",
+                    "oom": _is_oom_error(exc),
+                    "error": f"{type(exc).__name__}: {exc}"[:240],
+                    "prefill_peak_vram_bytes": int(full_pre.peak_vram_bytes),
+                    "query_peak_vram_bytes": int(_peak_vram_bytes(device)),
+                    "kv_cache_bytes": int(full_pre.kv_bytes),
+                }
         del full_pre
         _cleanup_device(device)
 
@@ -2875,6 +2961,7 @@ def run_benchmark_suite(args: argparse.Namespace) -> Dict[str, Any]:
         chunk_overlap=64 if salience_mode == "intrinsic" else 32,
         session_cache_kv=True,
         kv_quant_bits=int(args.kv_quant_bits),
+        max_hippocampus_tokens=int(args.max_hippocampus_tokens),
     )
     engine = CLSV2Engine(cls_cfg)
     if salience_mode == "intrinsic":
@@ -3114,6 +3201,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Hippocampus salience mode: 'hybrid' (neurosymbolic: intrinsic + plugins) or 'intrinsic' (pure neural, 0 regex/AST)",
     )
     p.add_argument("--budget-bytes", type=int, default=DEFAULT_BUDGET_BYTES)
+    p.add_argument("--max-hippocampus-tokens", type=int, default=1536)
     p.add_argument("--chunk-size", type=int, default=None)
     p.add_argument("--ttt-steps", type=int, default=1)
     p.add_argument("--kv-quant-bits", type=int, choices=(4, 8), default=4)

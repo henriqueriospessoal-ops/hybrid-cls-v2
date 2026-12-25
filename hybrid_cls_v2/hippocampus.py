@@ -112,6 +112,8 @@ def _clone_cache_obj(obj: Any, device: Optional[torch.device] = None) -> Any:
     memo: dict[int, Any] = {}
 
     def _clone_any(x: Any) -> Any:
+        if x is None or isinstance(x, (bool, int, float, str, bytes, type)) or callable(x):
+            return x
         if isinstance(x, torch.Tensor):
             t = x.detach().clone()
             return t.to(device=device) if device is not None else t
@@ -130,7 +132,10 @@ def _clone_cache_obj(obj: Any, device: Optional[torch.device] = None) -> Any:
             for k, v in x.__dict__.items():
                 setattr(dup, k, _clone_any(v))
             return dup
-        return copy.deepcopy(x)
+        try:
+            return copy.deepcopy(x)
+        except TypeError:
+            return x
 
     return _clone_any(obj)
 
@@ -159,6 +164,116 @@ def _measure_cache_obj_bytes(obj: Any) -> int:
 
     _walk(obj)
     return total
+
+
+def _cache_tensor_devices(obj: Any) -> set[torch.device]:
+    """Collect all distinct `torch.device` values held by tensors inside a cache object."""
+    devices: set[torch.device] = set()
+    seen: set[int] = set()
+
+    def _walk(x: Any) -> None:
+        if isinstance(x, torch.Tensor):
+            devices.add(x.device)
+            return
+        oid = id(x)
+        if oid in seen:
+            return
+        if isinstance(x, (list, tuple)):
+            seen.add(oid)
+            for v in x:
+                _walk(v)
+        elif isinstance(x, dict):
+            seen.add(oid)
+            for v in x.values():
+                _walk(v)
+        elif hasattr(x, "__dict__"):
+            seen.add(oid)
+            for v in x.__dict__.values():
+                _walk(v)
+
+    _walk(obj)
+    return devices
+
+
+@dataclass
+class DeviceTaggedCacheSnapshot:
+    """CPU-offloaded snapshot of an arbitrary HF Cache / HybridCache preserving per-tensor devices."""
+
+    cpu_cache: Any
+    devices: List[torch.device]
+
+    @classmethod
+    def from_cache(cls, obj: Any) -> "DeviceTaggedCacheSnapshot":
+        devices: List[torch.device] = []
+        memo: dict[int, Any] = {}
+
+        def _snap(x: Any) -> Any:
+            if x is None or isinstance(x, (bool, int, float, str, bytes, type)) or callable(x):
+                return x
+            if isinstance(x, torch.Tensor):
+                devices.append(x.device)
+                return x.detach().to(device=torch.device("cpu")).clone()
+            if isinstance(x, list):
+                return [_snap(v) for v in x]
+            if isinstance(x, tuple):
+                return tuple(_snap(v) for v in x)
+            if isinstance(x, dict):
+                return {k: _snap(v) for k, v in x.items()}
+            obj_id = id(x)
+            if obj_id in memo:
+                return memo[obj_id]
+            if hasattr(x, "__dict__"):
+                dup = copy.copy(x)
+                memo[obj_id] = dup
+                for k, v in x.__dict__.items():
+                    setattr(dup, k, _snap(v))
+                return dup
+            try:
+                return copy.deepcopy(x)
+            except TypeError:
+                return x
+
+        return cls(cpu_cache=_snap(obj), devices=devices)
+
+    def get_seq_length(self, *args: Any, **kwargs: Any) -> int:
+        if hasattr(self.cpu_cache, "get_seq_length"):
+            return int(self.cpu_cache.get_seq_length(*args, **kwargs))
+        return 0
+
+    def restore(self, default_device: Optional[torch.device] = None) -> Any:
+        idx = 0
+        memo: dict[int, Any] = {}
+
+        def _rest(x: Any) -> Any:
+            nonlocal idx
+            if x is None or isinstance(x, (bool, int, float, str, bytes, type)) or callable(x):
+                return x
+            if isinstance(x, torch.Tensor):
+                target_dev = self.devices[idx] if idx < len(self.devices) else default_device
+                idx += 1
+                t = x.detach().clone()
+                return t.to(device=target_dev) if target_dev is not None else t
+            if isinstance(x, list):
+                return [_rest(v) for v in x]
+            if isinstance(x, tuple):
+                return tuple(_rest(v) for v in x)
+            if isinstance(x, dict):
+                return {k: _rest(v) for k, v in x.items()}
+            obj_id = id(x)
+            if obj_id in memo:
+                return memo[obj_id]
+            if hasattr(x, "__dict__"):
+                dup = copy.copy(x)
+                memo[obj_id] = dup
+                for k, v in x.__dict__.items():
+                    setattr(dup, k, _rest(v))
+                return dup
+            try:
+                return copy.deepcopy(x)
+            except TypeError:
+                return x
+
+        return _rest(self.cpu_cache)
 
 
 @dataclass
@@ -192,7 +307,10 @@ class SessionKVCache:
                 for (k, v) in self.layers
             ]
         if self.raw_fallback_cache is not None:
-            return _clone_cache_obj(self.raw_fallback_cache, device=device)
+            # Preserve per-layer GPU placement on multi-GPU pipeline-split models
+            devs = _cache_tensor_devices(self.raw_fallback_cache)
+            target_dev = None if len(devs) > 1 else device
+            return _clone_cache_obj(self.raw_fallback_cache, device=target_dev)
         return None
 
 

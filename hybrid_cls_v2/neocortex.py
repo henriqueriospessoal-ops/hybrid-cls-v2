@@ -69,12 +69,48 @@ def _is_fp_router_module(layer: nn.Module) -> bool:
     return True
 
 
+def _is_composite_router_module(layer: nn.Module) -> bool:
+    """Detect composite MoE routers such as `Gemma4TextRouter` (child `proj: nn.Linear`)."""
+    if not isinstance(layer, nn.Module):
+        return False
+    proj = getattr(layer, "proj", None)
+    if not isinstance(proj, nn.Linear) or proj.out_features <= 1:
+        return False
+    if any(hasattr(proj, k) for k in ("quant_state", "qweight", "weight_packed", "scales", "qzeros")):
+        return False
+    w = getattr(proj, "weight", None)
+    return isinstance(w, nn.Parameter) and w.is_floating_point() and w.ndim == 2
+
+
+def _promote_router_params_fp32(layer: nn.Module) -> None:
+    """Promote floating-point router parameters (direct or child `proj`) to FP32."""
+    if _is_composite_router_module(layer):
+        proj = layer.proj
+        for p_name in ("weight", "bias"):
+            p = proj._parameters.get(p_name)
+            if isinstance(p, nn.Parameter) and p.is_floating_point() and p.dtype != torch.float32:
+                p.data = p.detach().float()
+        for p_name in ("scale", "per_expert_scale"):
+            p = layer._parameters.get(p_name)
+            if isinstance(p, nn.Parameter) and p.is_floating_point() and p.dtype != torch.float32:
+                p.data = p.detach().float()
+    else:
+        w = layer._parameters.get("weight")
+        if w is not None and w.is_floating_point() and w.dtype != torch.float32:
+            w.data = w.detach().float()
+        b = layer._parameters.get("bias")
+        if b is not None and b.is_floating_point() and b.dtype != torch.float32:
+            b.data = b.detach().float()
+
+
 def enforce_fp32_routers(model: nn.Module, strict: bool = False) -> RouterGuardReport:
     """Enforce FP32 master weights and autocast-disabled execution on all MoE `gate`/`router` modules.
 
-    Matches exact Qwen4-35B-A3B router discipline:
+    Matches exact Qwen4-35B-A3B and Gemma 4 router discipline:
       - Inspects every module whose leaf name is `gate` or `router`.
-      - Promotes `weight` (and optional `bias`) to `torch.float32`.
+      - Supports both direct `nn.Linear` routers (`gate`/`router`) and composite routers
+        such as `Gemma4TextRouter` (child `proj: nn.Linear` + optional `scale`/`per_expert_scale`).
+      - Promotes router master weights to `torch.float32`.
       - Wraps `forward` with `torch.autocast(device_type=x.device.type, enabled=False)` and
         casts incoming activations to `x.float()`, preventing bf16/fp16 router drift even if
         the surrounding model runs under mixed precision.
@@ -89,29 +125,20 @@ def enforce_fp32_routers(model: nn.Module, strict: bool = False) -> RouterGuardR
             continue
 
         is_std_linear = isinstance(layer, nn.Linear) and layer.out_features > 1
-        if not (is_std_linear or _is_fp_router_module(layer)):
+        is_composite = _is_composite_router_module(layer)
+        if not (is_std_linear or _is_fp_router_module(layer) or is_composite):
             unsupported.append(name)
             continue
 
-        w = layer._parameters["weight"]
-        if w is not None and w.dtype != torch.float32:
-            w.data = w.detach().float()
-        b = layer._parameters.get("bias")
-        if b is not None and b.dtype != torch.float32:
-            b.data = b.detach().float()
+        _promote_router_params_fp32(layer)
 
         if not getattr(layer, "_cls_v2_fp32_router_guarded", False):
             orig_forward = layer.forward
 
             def _make_fp32_forward(mod: nn.Module, orig_fn: Any) -> Any:
                 def _fp32_forward(x: torch.Tensor, *args: Any, **kwargs: Any) -> Any:
-                    # Re-assert FP32 master weight in case model.to(bf16) was called externally
-                    mw = mod._parameters.get("weight")
-                    if mw is not None and mw.dtype != torch.float32:
-                        mw.data = mw.detach().float()
-                    mb = mod._parameters.get("bias")
-                    if mb is not None and mb.dtype != torch.float32:
-                        mb.data = mb.detach().float()
+                    # Re-assert FP32 master weights in case model.to(bf16) was called externally
+                    _promote_router_params_fp32(mod)
                     dev_type = x.device.type if x.device.type in ("cuda", "cpu", "xpu") else "cpu"
                     with torch.autocast(device_type=dev_type, enabled=False):
                         return orig_fn(x.float(), *args, **kwargs)
@@ -137,9 +164,22 @@ def enforce_fp32_routers(model: nn.Module, strict: bool = False) -> RouterGuardR
 
 
 def verify_fp32_routers(model: nn.Module) -> bool:
-    """Verify every `gate`/`router` linear module has FP32 weights and active autocast guard."""
+    """Verify every `gate`/`router` module (direct linear or composite) has FP32 weights and autocast guard."""
     for name, layer in model.named_modules():
         if name.split(".")[-1] not in ("gate", "router"):
+            continue
+        if _is_composite_router_module(layer):
+            proj = layer.proj
+            if proj.weight.dtype != torch.float32:
+                return False
+            if proj.bias is not None and proj.bias.dtype != torch.float32:
+                return False
+            for p_name in ("scale", "per_expert_scale"):
+                p = layer._parameters.get(p_name)
+                if isinstance(p, nn.Parameter) and p.is_floating_point() and p.dtype != torch.float32:
+                    return False
+            if not getattr(layer, "_cls_v2_fp32_router_guarded", False):
+                return False
             continue
         w = getattr(layer, "weight", None)
         if isinstance(w, torch.Tensor) and w.ndim == 2 and w.shape[0] > 1:
@@ -180,15 +220,26 @@ class NeocortexBudgetPlan:
         return sum(self.rank * (t.d_in + t.d_out) for t in self.targets)
 
 
+_EXCLUDED_TOWER_PARTS = frozenset(
+    ("vision_tower", "audio_tower", "embed_vision", "embed_audio", "visual")
+)
+
+
 def discover_lora_targets(
     model: nn.Module,
     allowed_targets: Sequence[str],
 ) -> List[TargetModuleSpec]:
-    """Discover all linear projections matching the 7 verified hybrid GQA + Gated DeltaNet targets."""
+    """Discover all text-backbone linear projections matching allowed hybrid/attention targets.
+
+    Skips multimodal vision/audio tower modules so LoRA budget is never wasted on unused towers.
+    """
     allowed = set(allowed_targets)
     found: List[TargetModuleSpec] = []
     for name, mod in model.named_modules():
-        leaf = name.split(".")[-1]
+        parts = name.split(".")
+        if any(p in _EXCLUDED_TOWER_PARTS for p in parts):
+            continue
+        leaf = parts[-1]
         if leaf not in allowed:
             continue
         if isinstance(mod, nn.Linear):
@@ -811,15 +862,17 @@ class NeocortexFastWeights:
                                     logits, _, _ = model_forward(
                                         model, chunk, past_kv=None, pos_offset=0, use_cache=False
                                     )
-                            targets = chunk[0, 1:].clamp(0, logits.shape[-1] - 1)
+                            logits_dev = logits.device
+                            targets = chunk[0, 1:].to(device=logits_dev).clamp(0, logits.shape[-1] - 1)
                             ce_per_tok = F.cross_entropy(
                                 logits[0, :-1, :].float(),
                                 targets,
                                 reduction="none",
                             )
-                            if w_chunk is not None:
+                            w_chunk_dev = w_chunk.to(device=logits_dev) if w_chunk is not None else None
+                            if w_chunk_dev is not None:
                                 chunk_nll = float(
-                                    ((ce_per_tok.detach() * w_chunk).sum() / w_chunk.sum().clamp(min=1.0)).item()
+                                    ((ce_per_tok.detach() * w_chunk_dev).sum() / w_chunk_dev.sum().clamp(min=1.0)).item()
                                 )
                             else:
                                 chunk_nll = float(ce_per_tok.detach().mean().item())
@@ -832,7 +885,7 @@ class NeocortexFastWeights:
 
                             # Token-level surprisal habituation gate (damps predictable boilerplate tokens)
                             hab_tok = torch.sigmoid((ce_per_tok.detach() - hab_tok_nll) / 0.25)
-                            eff_w = (w_chunk * hab_tok) if w_chunk is not None else hab_tok
+                            eff_w = (w_chunk_dev * hab_tok) if w_chunk_dev is not None else hab_tok
                             loss = (ce_per_tok * eff_w).sum() / eff_w.sum().clamp(min=1.0)
 
                             # Modulate AdamW LR so low-loss / repetitive chunks cannot bypass scaling via sign(g)

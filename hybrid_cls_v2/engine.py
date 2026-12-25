@@ -415,6 +415,10 @@ class CLSV2Engine:
             "hippocampus_valid_tokens": float(packed_hip.num_valid_tokens),
             "ttt_steps_run": float(neo_stats.get("ttt_steps_run", 0.0)),
             "ttt_chunks_skipped_noise": float(neo_stats.get("ttt_chunks_skipped_noise", 0.0)),
+            "ttt_chunks_habituated": float(neo_stats.get("ttt_chunks_habituated", 0.0)),
+            "ttt_eff_lr": float(neo_stats.get("ttt_eff_lr", 0.0)),
+            "ttt_trust_region_clamps": float(neo_stats.get("ttt_trust_region_clamps", 0.0)),
+            "ttt_max_delta_fro_norm": float(neo_stats.get("ttt_max_delta_fro_norm", 0.0)),
             "lora_rank": float(neo_stats.get("lora_rank", 0.0)),
             "lora_target_count": float(neo_stats.get("lora_target_count", 0.0)),
         }
@@ -532,6 +536,10 @@ class CLSV2Engine:
             "hippocampus_valid_tokens": float(packed_hip.num_valid_tokens),
             "ttt_steps_run": float(neo_stats.get("ttt_steps_run", 0.0)),
             "ttt_chunks_skipped_noise": float(neo_stats.get("ttt_chunks_skipped_noise", 0.0)),
+            "ttt_chunks_habituated": float(neo_stats.get("ttt_chunks_habituated", 0.0)),
+            "ttt_eff_lr": float(neo_stats.get("ttt_eff_lr", 0.0)),
+            "ttt_trust_region_clamps": float(neo_stats.get("ttt_trust_region_clamps", 0.0)),
+            "ttt_max_delta_fro_norm": float(neo_stats.get("ttt_max_delta_fro_norm", 0.0)),
             "lora_rank": float(neo_stats.get("lora_rank", prev_meta.get("lora_rank", 0.0))),
             "lora_target_count": float(
                 neo_stats.get("lora_target_count", prev_meta.get("lora_target_count", 0.0))
@@ -578,24 +586,41 @@ class CLSV2Engine:
             except StopIteration:
                 device = torch.device("cpu")
 
-        # Unpack Neocortex Delta W once (match CUDA bf16 compute dtype to avoid per-hook casts)
+        # Unpack Neocortex Delta W once (match CUDA bf16 compute dtype & each target module's device)
         adapter_dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
         adapters = register.neocortex.unpack(device=device, dtype=adapter_dtype)
+        if adapters:
+            mod_map = dict(model.named_modules())
+            for mod_name, (a_t, b_t) in list(adapters.items()):
+                mod = mod_map.get(mod_name)
+                if mod is not None:
+                    try:
+                        mod_dev = next(mod.parameters()).device
+                    except StopIteration:
+                        mod_dev = device
+                    if mod_dev != a_t.device:
+                        adapters[mod_name] = (a_t.to(device=mod_dev), b_t.to(device=mod_dev))
+
+        input_device = device
+        if hasattr(model, "get_input_embeddings"):
+            emb = model.get_input_embeddings()
+            if emb is not None and hasattr(emb, "weight") and emb.weight is not None:
+                input_device = emb.weight.device
 
         # Run ONE forward pass over bounded Hippocampus tokens with Delta W applied -> INT4/INT8 KV
         with self.neocortex.apply_adapters(model, adapters, scale=1.0):
-            if device.type == "cuda":
+            if input_device.type == "cuda":
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16):
                     session_kv = self.hippocampus.materialize_session_kv(
                         model=model,
                         packed=register.hippocampus,
-                        device=device,
+                        device=input_device,
                     )
             else:
                 session_kv = self.hippocampus.materialize_session_kv(
                     model=model,
                     packed=register.hippocampus,
-                    device=device,
+                    device=input_device,
                 )
 
         mat_ms = (time.perf_counter() - t0) * 1000.0

@@ -67,11 +67,15 @@ def estimate_chunk_forward_flops(model: nn.Module, chunk_len: int, lora_params: 
     cfg = _unwrap_text_config(getattr(model, "config", None))
     d = infer_hidden_size(model)
     n_layers = int(getattr(cfg, "num_hidden_layers", getattr(cfg, "n_layers", 4))) if cfg else 4
-    d_ff = int(getattr(cfg, "intermediate_size", getattr(cfg, "d_ff", 4 * d))) if cfg else 4 * d
+    d_ff = int(getattr(cfg, "intermediate_size", None) or getattr(cfg, "d_ff", None) or 4 * d) if cfg else 4 * d
     v = infer_vocab_size(model)
     # Count only active parameters per token (for MoE, scale by top_k / num_experts if present)
-    n_exp = int(getattr(cfg, "num_experts", 1)) if cfg else 1
-    top_k = int(getattr(cfg, "num_experts_per_tok", 1)) if cfg else 1
+    n_exp = int(getattr(cfg, "num_experts", None) or 1) if cfg else 1
+    top_k = int(getattr(cfg, "num_experts_per_tok", None) or getattr(cfg, "top_k_experts", None) or 1) if cfg else 1
+    if n_exp > 1:
+        moe_d_ff = getattr(cfg, "moe_intermediate_size", None)
+        if isinstance(moe_d_ff, int) and moe_d_ff > 0:
+            d_ff = moe_d_ff
     ffn_mult = max(1, min(top_k, n_exp))
     linear_params_per_layer = 4 * d * d + ffn_mult * (3 * d * d_ff)
     attn_flops_per_tok = n_layers * (4 * chunk_len * d)
