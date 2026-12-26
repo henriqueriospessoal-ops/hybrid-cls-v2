@@ -4,7 +4,7 @@ Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](h
 
 > 📄 **Relatório completo em português:** [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md)
 > 🧩 **Overlay C++/HIP (`llama.cpp` & `rdna-boosts`, `MITNC-1.0`):** [llamacpp-overlay/README.md](llamacpp-overlay/README.md)
-> 📊 **Recibos JSON verificados:** [gemma4_e4b_rocm/](benchmarks/results/gemma4_e4b_rocm/) · [gemma4_26b_a4b_rocm/](benchmarks/results/gemma4_26b_a4b_rocm/) · [llama_cpp_vulkan_e4b/](benchmarks/results/llama_cpp_vulkan_e4b/) · [llama_cpp_vulkan_26b_a4b/](benchmarks/results/llama_cpp_vulkan_26b_a4b/) · [llama_cpp_rdna_boosts_26b_a4b/](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/)
+> 📊 **Recibos JSON verificados:** [gemma4_e4b_rocm/](benchmarks/results/gemma4_e4b_rocm/) · [gemma4_26b_a4b_rocm/](benchmarks/results/gemma4_26b_a4b_rocm/) · [llama_cpp_vulkan_e4b/](benchmarks/results/llama_cpp_vulkan_e4b/) · [llama_cpp_vulkan_26b_a4b/](benchmarks/results/llama_cpp_vulkan_26b_a4b/) · [llama_cpp_rdna_boosts_26b_a4b/](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/) · [llama_cpp_rdna_boosts_12b/](benchmarks/results/llama_cpp_rdna_boosts_12b/)
 
 ---
 
@@ -78,7 +78,22 @@ Para chat/assistentes multi-turno (`0 → 64K`), preservando as últimas mensage
 
 - **Modo Burst-Aware (`--burst-threshold 1536`, `m7`):** chat curto (`<= 1.536` tok) vai direto à `Hot Tail` (`~265,6 ms`/turno) e rajadas grandes (`> 1.536` tok) seguem para Stage 1 (`--gpu-reduce`) entrando no `ColdSpanPool` particionado (`chat:12 / burst:12`). No teste `4K/2K + rajada 16K` (`pt_intrinsic_16k`), absorveu **`16.380` tok em `12,63 s`** (`10,79 s` Stage 1 + `1,83 s` remat., `1.297,3 tok/s`, `fb=0`), manteve a **`Hot Tail` intacta (`2.340 → 2.340`)**, decode **`61,5 → 61,9 tok/s`**, TTFT **`57,3 ms`**, **`16,07 GiB`** VRAM e **`3/3` (`100%`)** nos probes A/B/C.
 
-- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) · [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json).
+#### Denso 12B (`1× ROCm1`) vs. MoE 26B-A4B (`2× ROCm0,ROCm1`) (`m8`)
+
+Comparativo direto com `--gpu-reduce --micro-batch 512` (`cpu_fallback_ubatches = 0` em ambos; 12B em `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`, 48 camadas densas):
+
+| Métrica | Gemma 4 12B Denso (`1× ROCm1`) | Gemma 4 26B-A4B MoE (`2× ROCm0,ROCm1`) |
+| :--- | :---: | :---: |
+| **Arquitetura** | 48 camadas densas (`embd=3840`) | 30 camadas MoE (`~4B` ativos) |
+| **Prefill 256K (`ruler_262144`)** | `380,09 s` (`689,7 tok/s`) | **`176,29 s` (`1.487,0 tok/s`, `2,16×`)** |
+| **Rajada 16K (`burst-test`, `16.380` tok)** | `27,27 s` (`600,6 tok/s`) | **`12,63 s` (`1.297,3 tok/s`, `2,16×`)** |
+| **TTFT / Decode (`burst-test` pós-rajada)** | `55,0 ms` / `34,1 tok/s` | `57,3 ms` / **`61,9 tok/s` (`1,81×`)** |
+| **VRAM (`n_ctx=4096` / `n_ctx=8192`)** | **`8,12 GiB`** / **`9,43 GiB`** (`KV 2.688 MiB`) | `15,21 GiB` / `16,07 GiB` (`KV 1.760 MiB`, **`-34,5%`**) |
+| **Acurácia (`11` probes)** | `4/11` (`36,4%`: `0/4` 256K, `2/4` PT 16k, `2/3` burst) | **`11/11` (`100%`)** |
+
+> **Conclusão técnica:** o **12B denso** destaca-se apenas pela portabilidade em **1 única GPU de 12–16 GiB** (`9,43 GiB` no modo persona `4K/2K`, `Hot Tail` intacta), enquanto o **26B-A4B MoE** é o par ideal para o **Hybrid CLS-v2** (~2× mais rápido, `-34,5%` de KV cache e `100%` de retenção). O comportamento do 12B em `256K` (`0/4`, retornando apenas os nomes das chaves em vez dos valores) fica registrado para investigação futura.
+
+- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) · [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) · [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json).
 
 ---
 

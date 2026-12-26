@@ -121,3 +121,17 @@ Guia completo e comandos em [`PERSONA_HYBRID_MODE.md`](PERSONA_HYBRID_MODE.md).
 | `Hybrid 16K/12K` (`n_ctx=20480`) | `142,90 s` (`6,75 s` em `8K`) | `853,0 ms` (`54/64`) | `9,68 s` | `39,0 tok/s` / `90,1 ms` | `18,65 GiB` (`+3,44`) | `7/8` (trunc. 24 tok) |
 
 - **Burst-Aware (`--burst-threshold 1536`, [`m7`](../benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json)):** chat curto (`<= 1.536` tok) vai para a `Hot Tail` (`~265,6 ms`/turno) e rajadas (`> 1.536` tok) vão direto ao Stage 1 (`--gpu-reduce`) com `ColdSpanPool` particionado (`chat:12 / burst:12`). No `--scenario burst-test`, absorveu **`16.380` tok em `12,63 s`** (`1.297,3 tok/s`, `fb=0`), manteve a `Hot Tail` **100% intacta (`2.340 → 2.340` tok)**, decode **`61,9 tok/s` / TTFT `57,3 ms`**, **`16,07 GiB`** VRAM e **`3/3` (`100%`)** nos probes A/B/C.
+
+### Denso 12B (`1× ROCm1`) vs. MoE 26B-A4B (`2× ROCm0,ROCm1`) ([`m8`](../benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json))
+
+Comparativo direto com `--gpu-reduce --micro-batch 512` (`cpu_fallback_ubatches = 0` em ambos):
+
+| Métrica | Gemma 4 12B Denso (`1× ROCm1`) | Gemma 4 26B-A4B MoE (`2× ROCm0,ROCm1`) |
+| :--- | :---: | :---: |
+| **Prefill 256K (`ruler_262144`)** | `380,09 s` (`689,7 tok/s`) | **`176,29 s` (`1.487,0 tok/s`, `2,16×`)** |
+| **Rajada 16K (`burst-test`, `16.380` tok)** | `27,27 s` (`600,6 tok/s`) | **`12,63 s` (`1.297,3 tok/s`, `2,16×`)** |
+| **TTFT / Decode (`burst-test` pós-rajada)** | `55,0 ms` / `34,1 tok/s` | `57,3 ms` / **`61,9 tok/s` (`1,81×`)** |
+| **VRAM (`n_ctx=4096` / `n_ctx=8192`)** | **`8,12 GiB`** / **`9,43 GiB`** (`KV 2.688 MiB`) | `15,21 GiB` / `16,07 GiB` (`KV 1.760 MiB`, **`-34,5%`**) |
+| **Acurácia (`11` probes)** | `4/11` (`36,4%`: `0/4` 256K, `2/4` PT 16k, `2/3` burst) | **`11/11` (`100%`)** |
+
+O **12B denso** é útil pela portabilidade em **1 única GPU de 12–16 GiB** (mantendo `Hot Tail` intacta), enquanto o **26B-A4B MoE** é o par ideal para o **Hybrid CLS-v2** (~2× mais rápido, `-34,5%` de KV cache e `100%` de retenção). O `0/4` do 12B em `256K` (retornando apenas os nomes das chaves) fica registrado para investigação futura.

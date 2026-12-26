@@ -289,7 +289,42 @@ Para agentes/personas que recebem um documento grande (~16K) no meio da conversa
 
 ---
 
-## 10. Índice de Artefatos e Recibos JSON
+## 10. Fase 7 — Gemma 4 12B Denso (`1× ROCm1`) vs. 26B-A4B MoE (`2× ROCm0,ROCm1`) (`m8`)
+
+Para avaliar a portabilidade do **Hybrid CLS-v2** em uma única GPU de 12–16 GiB, executamos o **Gemma 4 12B denso** (`gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`, 48 camadas, `embd=3840`, `vocab=262144`, `swa=1024`) exclusivamente na **`ROCm1`** (PCIe 4.0 x16) com `--gpu-reduce --micro-batch 512`, comparando contra o **Gemma 4 26B-A4B MoE** (30 camadas, `~4B` ativos, `ROCm0,ROCm1`).
+
+- **Validação SWA (`12B`):** `invariance=PASS`, `max_logit_diff = 0.00000000`, `alpha_hit=1`, `beta_hit=1`, `prefill_calls=1`, **`cpu_fallback_ubatches = 0`** em todas as execuções.
+- **Alocação `ROCm1` (`12B`):** `model = 6.390,19 MiB` (`+ 540,00 MiB` `CPU_Mapped`), `compute = 579,78 MiB` (`+ 37,6 MiB` host), `KV = 1.344 MiB` (`n_ctx=4096`) / `2.688 MiB` (`n_ctx=8192`).
+
+| Métrica (`--gpu-reduce --micro-batch 512`) | Gemma 4 12B Denso (`1× ROCm1`) | Gemma 4 26B-A4B MoE (`2× ROCm0,ROCm1`) | Razão / Δ |
+| :--- | :---: | :---: | :---: |
+| **Camadas / ativos** | 48 densas | 30 MoE (`~4B` ativos) | — |
+| **Prefill 256K (`ruler_262144`)** | `380,09 s` (`689,7 tok/s`) | **`176,29 s` (`1.487,0 tok/s`)** | **`2,16×`** mais rápido |
+| **Rajada 16K (`burst-test`, `16.380` tok)** | `27,27 s` (`600,6 tok/s`) | **`12,63 s` (`1.297,3 tok/s`)** | **`2,16×`** mais rápido |
+| **TTFT / Decode (`burst-test` pós-rajada)** | `55,0 ms` / `34,1 tok/s` | `57,3 ms` / **`61,9 tok/s`** | **`1,81×`** decode |
+| **VRAM total (`n_ctx=4096`)** | **`8,12 GiB`** (`8.313,97 MiB`) | `15,21 GiB` | 1 GPU |
+| **VRAM total (`n_ctx=8192`)** | **`9,43 GiB`** (`9.657,97 MiB`) | `16,07 GiB` | 1 GPU |
+| **Buffer KV (`n_ctx=8192`)** | `2.688 MiB` | **`1.760 MiB`** | **`-34,5%`** |
+| **`cpu_fallback_ubatches`** | `0` | `0` | Paridade |
+| **`ruler_262144` (`4` probes)** | `0/4` | **`4/4`** | — |
+| **`pt_intrinsic_16k` (`4` probes)** | `2/4` (`180`, `Não`) | **`4/4`** (`m4 ub=256`) | — |
+| **`burst-test` (`3` probes)** | `2/3` (`Hot Tail 2.340→2.340` intacta) | **`3/3`** (`Hot Tail 2.340→2.340`) | — |
+| **Acurácia total (`11` probes)** | `4/11` (`36,4%`) | **`11/11` (`100%`)** | **`+63,6 pp`** |
+
+### Detalhe do `burst-test` no 12B (`ROCm1`, `m8`)
+- Turnos normais de chat: `531,8 ms` (`mean`), `13/15` turnos.
+- Rajada de `16.380` tok (`T13`): `23,59 s` Stage 1 (`144,0 ms` GPU-reduce) + `3,69 s` remat. SWA-safe = **`27,27 s`** (`600,6 tok/s`, `fb=0`).
+- `Hot Tail`: **`2.340 → 2.340` tokens (intacta)**; `ColdSpanPool`: `910` (`chat:24`) → `904` tok (`chat:12 / burst:12`).
+- Probes: **Probe A** (`VAULT-K94X-7731-ZETA`) ✅, **Probe B** (`French press`, prosa sutil na `Hot Tail`) ✅, **Probe C** (retornou `VAULT-K94X-7731-ZETA` em vez de `CONTR-BR-8841-992X`) ❌.
+
+### Conclusão Técnica e Registro para Investigação
+O **Gemma 4 12B denso** é útil principalmente pela **portabilidade em 1 única GPU de 12–16 GiB** (`9,43 GiB` no modo persona `4K/2K`, preservando a `Hot Tail` e sem *fallbacks* de CPU). Já o **Gemma 4 26B-A4B MoE** é claramente o par ideal para o **Hybrid CLS-v2**: mais de **2× mais rápido** em ingestão de 256K e rajada de 16K, **`1,81×`** mais rápido no decode, **`-34,5%`** de KV cache em `n_ctx=8192` e **`100%`** de retenção nos 11 probes.
+
+O resultado `0/4` do 12B no `ruler_262144` — em que o modelo retornou apenas os nomes das chaves (`KEY-ALPHA-10`, `KEY-BETA-50`, `KEY-GAMMA-90`, `VAR-ALPHA-1`) em vez dos valores associados — e as recusas/confusão de `PT 16k` / `Probe C` ficam registrados para investigação futura (seleção de spans vs. comportamento de *copying*/atenção do modelo denso 12B `QAT`).
+
+---
+
+## 11. Índice de Artefatos e Recibos JSON
 
 ### Overlay C++/HIP (`llamacpp-overlay/`, `MITNC-1.0`)
 - [llamacpp-overlay/README.md](llamacpp-overlay/README.md) — Modo 1 (ingestão até 256K), build Vulkan / ROCm-HIP e créditos
@@ -326,10 +361,14 @@ Para agentes/personas que recebem um documento grande (~16K) no meio da conversa
 - [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) — Modo 2 (`Hybrid 4K/2K`, `n_ctx=8192`, `8/8`, comparativo de 3 perfis)
 - [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) — Modo 2 Burst-Aware (`4K/2K` + rajada `16.380` tok, `Hot Tail` intacta, `3/3`)
 
+### `llama-cpp-rdna-boosts` ROCm/HIP — Gemma 4 12B Denso (`benchmarks/results/llama_cpp_rdna_boosts_12b/`)
+- [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) — 12B `Q4_0` (`gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`, `1× ROCm1`, GPU-reduce `ub=512`, `4/11`, `380,09 s` em 256K, `burst-test` `27,27 s`, `9,43 GiB` VRAM)
+
 ---
 
-## 11. Próximos Passos Recomendados
+## 12. Próximos Passos Recomendados
 
 1. **Eliminar os 313 forwards residuais de 1 token:** ajustar `chunk_size=1023` (ou alinhar o tamanho com `prepend_bos`) para que cada chunk caiba em exatamente `1024` tokens (`ubatches = 315` em `ub=1024` e `630` em `ub=512`).
 2. **Publicar a branch `rocm-gemma4` com o overlay `MITNC-1.0`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).
-3. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).
+3. **Investigar o `0/4` do Gemma 4 12B em `ruler_262144` (eco de chaves):** inspecionar se os spans selecionados em `m8` contêm os valores completos (`MK-...` / `VAL-...`) e comparar com full-context em `4k–16k` para separar falha de retenção Stage 1 de comportamento do modelo `12B` denso.
+4. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).
