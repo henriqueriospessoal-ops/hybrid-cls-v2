@@ -44,12 +44,19 @@ Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](h
 
 *\* Suite D do E4B medida no baseline `parity_5suite_4k_32k.json` (`10` queries, `ttt=1`).*
 
+### Port Nativo Forward-Only (`llama.cpp` + Vulkan `gfx1200`)
+
+Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n` — **`44/44 = 100%`** combinando E4B e 26B-A4B, **`0`** alterações em `src/` ou `ggml/`):
+- **Gemma 4 E4B-it `Q4_0` (`Vulkan0`):** **`16/16` (100%)** (`RULER 16k–64k` + `PT 16k`), **`1.275–1.348 tok/s`** (`~1,33×` vs PyTorch BF16), `mat ~229 ms`, SWA `max_logit_diff = 0.00000000`.
+- **Gemma 4 26B-A4B `Q4_0` (`Vulkan1,Vulkan0`, `output.weight` em `Vulkan0` x16):** **`28/28` (100%)** (`RULER 4k → 262.144` + `PT 16k`), **`262.144` tokens em `4m 35s` (`274,92 s`, `953,5 tok/s` — `3,45×` mais rápido que PyTorch!)**, `mat ~413 ms` (**`8,4×`**), `query ~310–389 ms` (**`~5,5×`**), **`~14,83 GiB` VRAM total** (`-5,74 GiB` vs PyTorch).
+- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json).
+
 ---
 
 ## Quickstart (ROCm)
 
 ```bash
-# 1. Rodar a suíte completa de testes unitários (42 testes)
+# 1. Rodar a suíte completa de testes unitários (43 testes)
 .venv/bin/pytest -q
 
 # 2. Exemplo de benchmark generativo (sem expandable_segments!)

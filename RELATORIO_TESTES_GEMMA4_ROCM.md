@@ -195,7 +195,37 @@ Recibos: [stage1_v2_parity_16k_32k.json](benchmarks/results/gemma4_e4b_rocm/stag
 
 ---
 
-## 7. Índice de Artefatos e Recibos JSON
+## 7. Fase 4 — Port Nativo Forward-Only para `llama.cpp` (Vulkan `gfx1200`)
+
+Com a validação de que **`ttt_steps=0`** dispensa autograd/AdamW em inferência, implementamos todo o pipeline (**Stage 1 v2 zero-regex + Stage 3 Hippocampus 1.536 tok + Stage 4 Bloom 128 B**) em C++17 autocontido em `tools/cls-v2/` (branch local `feat/cls-v2`, **apenas `+1` linha** em `tools/CMakeLists.txt` e **zero** alterações em `src/` ou `ggml/`):
+
+- **Isolamento SWA-safe (`seq_id=0` imutável + `seq_cp` zero-copy → `seq_id=1`):** com `swa_full=true` e `kv_unified=true`, o prefixo do Hippocampus fica com `seq_count == 2` durante cada query, impedindo fisicamente a reciclagem de células SWA (`max_logit_diff = 0.00000000` nas 5 queries repetidas em ambos os modelos!).
+- **Topologia PCIe no 26B-A4B (`--device Vulkan1,Vulkan0`):** como `Vulkan0` (`0b:00.0`) opera em PCIe 4.0 x16 e `Vulkan1` (`06:00.0`) em PCIe 3.0 x1, inverter a ordem força `output.weight` (`lm_head`, `vocab=262.144`) a ficar em **`Vulkan0`**. Alocação verificada: `Vulkan1` (`layers 0–15`: `7,42 GiB`) e `Vulkan0` (`layers 16–29 + layer 30 output.weight`: `7,41 GiB`) → **`~14,83 GiB` VRAM total** (`-5,74 GiB` vs. PyTorch/ROCm!).
+- **Melhoria estrutural zero-regex (`adaptive_expand_span`, backportada para Python):** durante os testes em `32k–256K`, identificamos que a expansão esquerda-primeiro consumia todo o `max_span_tokens` em *boilerplate*, truncando passkeys/valores à direita. Aplicando expansão em **3 passagens (direita segura primeiro) + corte por quebra de linha (`\n`)**, `max_span_tokens=52` (C++) / `48` (Python), os testes subiram para **`7/7` (C++)** e **`43/43` (Python `pytest`)** — e a acurácia no `llama.cpp` Vulkan atingiu **`44/44` (100%)**!
+
+### Resultados Verificados (`llama.cpp` Vulkan `Q4_0`, `100%` zero-regex)
+
+| Modelo / Caso | Acurácia / Status | Prefill Vulkan (`tok/s`) | GPU / CPU red. | `mat` / `query` | PyTorch ROCm `Q4_0`/BF16 | Speedup prefill |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **E4B `ruler_16384`** | **`4/4` (100%)** | `12,85 s` (`1.274,7`) | `10,31 s` / `2,55 s` | `228 ms` / `227–279 ms` | `4/4`, `16,79 s` (`976`) | **`1,31×`** |
+| **E4B `ruler_32768`** | **`4/4` (100%)** | `24,73 s` (`1.325,2`) | `20,52 s` / `4,20 s` | `229 ms` / `215–287 ms` | `4/4`, `32,77 s` (`1.000`) | **`1,33×`** |
+| **E4B `ruler_65536`** | **`4/4` (100%)** | `48,74 s` (`1.344,7`) | `40,88 s` / `7,86 s` | `229 ms` / `224–270 ms` | `4/4`, `64,95 s` (`1.009`) | **`1,33×`** |
+| **E4B `pt_intrinsic_16k`** | **`4/4` (100%)** (`450.000`) | `12,16 s` (`1.347,9`) | `10,27 s` / `1,89 s` | `236 ms` / `46–271 ms` | `4/4`, `16,67 s` (`983`) | **`1,37×`** |
+| **26B `ruler_4096`** | **`4/4` (100%)** | `4,25 s` (`963,1`) | `3,77 s` / `0,49 s` | `526 ms` / `310–346 ms` | `4/4`, `18,94 s` (`216`) | **`4,45×`** |
+| **26B `ruler_16384`** | **`4/4` (100%)** | `17,25 s` (`950,0`) | `15,10 s` / `2,15 s` | `456 ms` / `325–389 ms` | `4/4`, `63,94 s` (`256`) | **`3,71×`** |
+| **26B `ruler_32768`** | **`4/4` (100%)** | `38,88 s` (`842,8`)* | `29,72 s` / `9,16 s` | `483 ms` / `356–377 ms` | `4/4`, `123,83 s` (`265`) | **`3,19×`** |
+| **26B `ruler_65536`** | **`4/4` (100%)** | `72,10 s` (`909,0`)* | `59,88 s` / `12,22 s` | `412 ms` / `328–352 ms` | `4/4`, `246,73 s` (`266`) | **`3,42×`** |
+| **26B `ruler_131072`** | **`4/4` (100%)** | `138,44 s` (`946,8`) | `122,99 s` / `15,45 s` | `425 ms` / `327–349 ms` | `4/4`, `479,28 s` (`274`) | **`3,46×`** |
+| **26B `ruler_262144`** | **`4/4` (100%)** | **`274,92 s`** (`953,5`) | `244,20 s` / `30,71 s` | **`413 ms`** / **`323–344 ms`** | `4/4`, `947,20 s` (`277`) | **`3,45×`** |
+| **26B `pt_intrinsic_16k`** | **`4/4` (100%)** (`450.000,00`) | `16,96 s` (`966,1`) | `15,05 s` / `1,91 s` | `443 ms` / `106–306 ms` | `3/4`, `62,04 s` (`264`) | **`3,66×`** |
+| **26B `l4_pure_noise`** | `noise=1.0000` (`NOISE_SHED`) | `12,46 s` (`999,3`) | `10,92 s` / `1,54 s` | `0,3 ms` (`calls=0`) | `NOISE_SHED` (`100%`) | — |
+| **26B `l4_clean_code`** | `noise=0.0000` (`WITHIN_CAPACITY`) | `2,63 s` (`1.019,5`) | `2,33 s` / `0,30 s` | `278 ms` (`calls=1`) | `0.0%` false shed | — |
+
+*\* `ruler_32768` e `ruler_65536` do 26B rodaram em paralelo com a suíte CPU `pytest` (`43` testes), reduzindo momentaneamente o `tok/s`; sem contenção de CPU, o 26B mantém `947–966 tok/s` constantes (`~88,8%` GPU / `~11,2%` redução CPU).*
+
+---
+
+## 8. Índice de Artefatos e Recibos JSON
 
 ### Gemma 4 E4B-it (`benchmarks/results/gemma4_e4b_rocm/`)
 - [parity_5suite_4k_32k.json](benchmarks/results/gemma4_e4b_rocm/parity_5suite_4k_32k.json) — baseline 5 suítes (`4k–32k`, `ttt=1`, Stage 1 original)
@@ -215,10 +245,13 @@ Recibos: [stage1_v2_parity_16k_32k.json](benchmarks/results/gemma4_e4b_rocm/stag
 - [limit_L1_64k_256k.json](benchmarks/results/gemma4_26b_a4b_rocm/limit_L1_64k_256k.json) — RULER `64k/128k/256k` (`--full-kv-max-length 32768`)
 - [limit_L4_L6_spill_noise_pt.json](benchmarks/results/gemma4_26b_a4b_rocm/limit_L4_L6_spill_noise_pt.json) — noise shedding, overload `10→100` e PT `16k` zero-regex
 
+### `llama.cpp` Vulkan Forward-Only (`benchmarks/results/llama_cpp_vulkan_*/`)
+- [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) — E4B `Q4_0` (`Vulkan0`, `16/16` em `RULER 16k–64k` + `PT 16k`, `L4`, SWA smoke)
+- [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) — 26B-A4B `Q4_0` (`Vulkan1,Vulkan0`, `28/28` em `RULER 4k–256K` + `PT 16k`, `L4`, SWA smoke + split GPU)
+
 ---
 
-## 8. Próximos Passos Recomendados
+## 9. Próximos Passos Recomendados
 
-1. **Portar o pipeline validado (`ttt=0` + Stage 1 v2 + Hippocampus + Bloom SPILL) para `llama.cpp` ou kernels HIP/Triton `Q4_0` fundidos:** como o caminho vencedor dispensa totalmente autograd/AdamW, um port nativo (sem o overhead do loop Python por expert no `Q4_0Gemma4TextExperts`) tem potencial estimado de **10×–20×** mais velocidade de prefill/decode no `26B A4B`.
-2. **Investigar `pt_liability_cap` no 26B (modo zero-regex puro):** auditar o ranking de candidatos intrínsecos para verificar por que a Cláusula 12.3 em português não entrou nos `24` spans do Hippocampus (`retained_in_hippo=false` também ocorreu no E4B v2, mas o E4B respondeu `R$ 450.000,00` com `KL 0.00188`, enquanto o 26B recusou honestamente).
-3. **Executar a suíte `pytest` completa (42 testes):** validar formalmente em uma única passagem os 41 testes originais + o 8º teste (`Q4_0`) de [test_gemma4_compat.py](hybrid_cls_v2/tests/test_gemma4_compat.py).
+1. **Testar o `tools/cls-v2/` em repositório com kernels ROCm/RDNA otimizados** (substituindo o backend Vulkan padrão para empurrar o 26B-A4B além dos `~954 tok/s` / `4m 35s` em `256K`, já que `~89%` do tempo está no forward de GPU).
+2. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).
