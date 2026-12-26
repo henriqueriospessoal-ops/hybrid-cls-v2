@@ -186,7 +186,8 @@ std::vector<CandidateSpan> demote_template_boilerplate(
     const std::vector<int32_t> & tok_list,
     const std::vector<size_t> * tok_char_starts,
     const std::vector<size_t> * tok_char_ends,
-    int min_skel_len = 12);
+    int min_skel_len = 12,
+    int max_candidates = 0);
 
 // Build per-token flag indicating whether token text contains a newline ('\n').
 std::vector<uint8_t> build_token_ends_line(
@@ -195,12 +196,25 @@ std::vector<uint8_t> build_token_ends_line(
     const std::vector<size_t> * tok_char_starts,
     const std::vector<size_t> * tok_char_ends);
 
+// Build per-token flag indicating whether token lies on a repeated boilerplate line.
+std::vector<uint8_t> build_token_is_boilerplate_line(
+    const std::string & text,
+    int L,
+    const std::vector<size_t> * tok_char_starts,
+    const std::vector<size_t> * tok_char_ends,
+    int min_skel_len = 12,
+    int min_repeat_freq = 3);
+
 // Extract domain-general zero-regex CandidateSpans from TokenSalienceSignals.
 std::vector<CandidateSpan> extract_intrinsic_candidates(
     const TokenSalienceSignals & sig,
     const std::vector<int32_t> & tok_list,
     const SalienceConfig & cfg,
-    const std::vector<uint8_t> * token_ends_line = nullptr);
+    const std::vector<uint8_t> * token_ends_line = nullptr,
+    const std::vector<uint8_t> * token_is_boilerplate = nullptr,
+    const std::string * source_text = nullptr,
+    const std::vector<size_t> * tok_char_starts = nullptr,
+    const std::vector<size_t> * tok_char_ends = nullptr);
 
 // Stage 3 selection + Stage 4 Bloom population.
 PackedHippocampus select_and_pack_hippocampus(

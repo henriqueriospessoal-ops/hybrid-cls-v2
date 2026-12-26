@@ -317,10 +317,31 @@ Para avaliar a portabilidade do **Hybrid CLS-v2** em uma única GPU de 12–16 G
 - `Hot Tail`: **`2.340 → 2.340` tokens (intacta)**; `ColdSpanPool`: `910` (`chat:24`) → `904` tok (`chat:12 / burst:12`).
 - Probes: **Probe A** (`VAULT-K94X-7731-ZETA`) ✅, **Probe B** (`French press`, prosa sutil na `Hot Tail`) ✅, **Probe C** (retornou `VAULT-K94X-7731-ZETA` em vez de `CONTR-BR-8841-992X`) ❌.
 
-### Conclusão Técnica e Registro para Investigação
-O **Gemma 4 12B denso** é útil principalmente pela **portabilidade em 1 única GPU de 12–16 GiB** (`9,43 GiB` no modo persona `4K/2K`, preservando a `Hot Tail` e sem *fallbacks* de CPU). Já o **Gemma 4 26B-A4B MoE** é claramente o par ideal para o **Hybrid CLS-v2**: mais de **2× mais rápido** em ingestão de 256K e rajada de 16K, **`1,81×`** mais rápido no decode, **`-34,5%`** de KV cache em `n_ctx=8192` e **`100%`** de retenção nos 11 probes.
+### Diagnóstico e Correção de Saliência (`m8` → `m9`)
 
-O resultado `0/4` do 12B no `ruler_262144` — em que o modelo retornou apenas os nomes das chaves (`KEY-ALPHA-10`, `KEY-BETA-50`, `KEY-GAMMA-90`, `VAR-ALPHA-1`) em vez dos valores associados — e as recusas/confusão de `PT 16k` / `Probe C` ficam registrados para investigação futura (seleção de spans vs. comportamento de *copying*/atenção do modelo denso 12B `QAT`).
+O diagnóstico com `--dump-spans` confirmou que **`6/6` falhas do Gemma 4 12B em `m8` eram Caso 1 (Corte/Ausência no Stage 1)**, não falha de extração no decode:
+1. Em `ruler_262144`, os picos de *boilerplate* do 12B preencheram todos os `64` slots **antes** de `demote_template_boilerplate()` rodar (`0/64` candidatos continham qualquer agulha);
+2. Em `pt_intrinsic_16k`, `Cláusula 4.1` ficou fora dos `62` candidatos e `Cláusula 12.3` (`R$ 450.000,00`) foi truncada à esquerda em `000,00` (`len=20` com folga até `52`).
+
+**Correções aplicadas em `llamacpp-overlay/tools/cls-v2/` (`9/9 PASS` no `llama-cls-v2-test`):**
+- `build_token_is_boilerplate_line()` + priorização de picos não-*boilerplate* + pool pré-deduplicação ampliado (`max(max_candidates * 16, 1024)`), movendo o corte final `max_candidates=64` para **depois** de `demote_template_boilerplate()` nos 3 pontos de chamada (`prefill`, `update_diff`, `extract_salient_chunk`);
+- `is_real_sentence_end_at()` + **Pass 4** de completação à esquerda em `adaptive_expand_span()` (sem quebrar literais numéricos/monetários como `R$ 450.000,00`, `1.250`, `3.14`) e *clamp* de `right_ceil` em linhas longas (`>= 12` tokens).
+
+#### Antes vs. Depois (`--gpu-reduce --micro-batch 512`, `cpu_fallback_ubatches = 0` em todos)
+
+| Modelo / Teste | Antes (`m8` / `m4,m7`) | Depois (`m9`) | Prefill / Stage 1 (`m9`) | Status |
+| :--- | :---: | :---: | :---: | :---: |
+| **12B `pt_intrinsic_16k`** (`1× ROCm1`) | `2/4` (`24,38 s`) | **`4/4` (`100%`)** | `24,44 s` (`670,3 tok/s`) | `+2` agulhas (`CONTR-BR-8841-992X`, `R$ 450.000,00`) |
+| **12B `ruler_262144`** (`1× ROCm1`) | `0/4` (`380,09 s`) | **`4/4` (`100%`)** | `380,16 s` (`689,6 tok/s`) | `+4` agulhas (overhead `+0,02%`) |
+| **12B `burst-test`** (`1× ROCm1`) | `2/3` (`27,27 s`) | **`3/3` (`100%`)** | `27,41 s` (`597,7 tok/s`) | `Hot Tail 2.340→2.340`, `Probe C` ✅ |
+| **12B Total (`11` probes)** | `4/11` (`36,4%`) | **`11/11` (`100%`)** | Overhead `< 0,2%` | **`+63,6 pp`**, paridade `9.5367e-07` (`0/1024`) |
+| **26B-A4B `pt_intrinsic_16k`** (`2× GPUs`) | `4/4` (`14,46 s`, `ub=256`) | **`4/4` (`100%`)** | **`11,75 s` (`1.394,3 tok/s`)** | Regressão zero |
+| **26B-A4B `ruler_262144`** (`2× GPUs`) | `4/4` (`176,29 s`, `1.487,0 tok/s`) | **`4/4` (`100%`)** | **`174,59 s` (`1.501,5 tok/s`)** | **Novo recorde 256K** |
+| **26B-A4B `burst-test`** (`2× GPUs`) | `3/3` (`12,63 s`, `1.297,3 tok/s`) | **`3/3` (`100%`)** | **`12,61 s` (`1.299,3 tok/s`)** | `Hot Tail 2.340→2.340` |
+| **26B-A4B Total (`11` probes)** | `11/11` (`100%`) | **`11/11` (`100%`)** | **`cpu_fallback = 0`** | **Regressão zero** |
+
+### Conclusão Técnica
+Com o Stage 1 v2 corrigido (`m9`), o **Hybrid CLS-v2** torna-se **agnóstico à calibração de logits** entre arquiteturas **densas (48 camadas, 1 GPU)** e **MoE (30 camadas, 2 GPUs)** — ambos atingem **`11/11` (`100%`)** sem *fallbacks* de CPU. O **Gemma 4 12B denso** viabiliza uso completo em **1 única GPU de 12–16 GiB** (`8,12 GiB` em `n_ctx=4096`, `9,43 GiB` em `n_ctx=8192`), enquanto o **Gemma 4 26B-A4B MoE** permanece a referência em throughput (**`1.501,5 tok/s` / `174,59 s`** em 256K, **`1,83×`** no decode e **`-34,5%`** de KV cache em `n_ctx=8192`).
 
 ---
 
@@ -362,7 +383,8 @@ O resultado `0/4` do 12B no `ruler_262144` — em que o modelo retornou apenas o
 - [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) — Modo 2 Burst-Aware (`4K/2K` + rajada `16.380` tok, `Hot Tail` intacta, `3/3`)
 
 ### `llama-cpp-rdna-boosts` ROCm/HIP — Gemma 4 12B Denso (`benchmarks/results/llama_cpp_rdna_boosts_12b/`)
-- [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) — 12B `Q4_0` (`gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`, `1× ROCm1`, GPU-reduce `ub=512`, `4/11`, `380,09 s` em 256K, `burst-test` `27,27 s`, `9,43 GiB` VRAM)
+- [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) — 12B `Q4_0` baseline pré-correção (`1× ROCm1`, GPU-reduce `ub=512`, `4/11`, `380,09 s` em 256K, `burst-test` `27,27 s`, `9,43 GiB` VRAM)
+- [m9_salience_fix_12b_and_26b_regression.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m9_salience_fix_12b_and_26b_regression.json) — pós-correção de saliência (`9/9 PASS` testes unitários): **12B `11/11` (`100%`, `+63,6 pp`)** + **26B-A4B `11/11` (`100%`, novo recorde `174,59 s` / `1.501,5 tok/s` em 256K)**
 
 ---
 
@@ -370,5 +392,5 @@ O resultado `0/4` do 12B no `ruler_262144` — em que o modelo retornou apenas o
 
 1. **Eliminar os 313 forwards residuais de 1 token:** ajustar `chunk_size=1023` (ou alinhar o tamanho com `prepend_bos`) para que cada chunk caiba em exatamente `1024` tokens (`ubatches = 315` em `ub=1024` e `630` em `ub=512`).
 2. **Publicar a branch `rocm-gemma4` com o overlay `MITNC-1.0`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).
-3. **Investigar o `0/4` do Gemma 4 12B em `ruler_262144` (eco de chaves):** inspecionar se os spans selecionados em `m8` contêm os valores completos (`MK-...` / `VAL-...`) e comparar com full-context em `4k–16k` para separar falha de retenção Stage 1 de comportamento do modelo `12B` denso.
+3. **~~Investigar o `0/4` do Gemma 4 12B em `ruler_262144`~~ (Resolvido em `m9`):** deduplicação de *boilerplate* antes do corte `max_candidates=64` + Pass 4 de completação à esquerda levaram o 12B de `4/11` para **`11/11` (`100%`)**, com regressão zero no 26B-A4B (`1.501,5 tok/s`).
 4. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).

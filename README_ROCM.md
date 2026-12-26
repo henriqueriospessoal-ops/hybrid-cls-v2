@@ -62,7 +62,7 @@ Para ingerir documentos grandes de uma vez (até `256K` tokens, sem limitação 
 | `llama.cpp` Vulkan (`ub=256`) | `274,92 s` (`4m 35s`) | `953,5 tok/s` | `~14,83 GiB` | `30,71 s` CPU | `413 ms` / `310–389 ms` | **`28/28` (100%)** |
 | `rdna-boosts` ROCm CPU-red (`ub=256`) | `271,40 s` (`4m 31s`) | `965,9 tok/s` | `~14,83 GiB` | `30,71 s` CPU | `845 ms` / `290–311 ms` | `27/28` (`4/4` em 256K) |
 | `rdna-boosts` ROCm GPU-red (`ub=256`) | `233,07 s` (`3m 53s`) | `1.124,7 tok/s` | `~14,83 GiB` | **`2,64 s` GPU** + `0,06 s` CPU | `846 ms` / `296–310 ms` | `27/28` (`4/4` em 256K) |
-| **`rdna-boosts` ROCm GPU-red (`ub=512`, destaque)** | **`176,29 s` (`2m 56s`)** | **`1.487,0 tok/s` (`5,37×`)** | **`~15,21 GiB`** | **`2,43 s` GPU** + `0,07 s` CPU | **`510,1 ms`** / **`296–308 ms`** | **`4/4` (100% em 256K)** |
+| **`rdna-boosts` ROCm GPU-red (`ub=512`, destaque)** | **`174,59 s` (`2m 55s`)** *(m9; m4: `176,29 s`)* | **`1.501,5 tok/s` (`5,43×`)** | **`~15,21 GiB`** | **`2,44 s` GPU** + `0,08 s` CPU | **`506,2 ms`** / **`295–309 ms`** | **`4/4` (100% em 256K)** |
 
 > **Nota (`ub=1024` A/B):** `ruler_262144` fechou em **`213,93 s`** (`1.225,4 tok/s`, `4/4`, mas `3/4` em `pt_intrinsic_16k`) porque o `<bos>` prepend nos chunks `c_start > 0` transforma `1024` tokens em **`1025`**, disparando `313` forwards extras de 1 token sem saída (`ubatches=628` em `ub=1024` e `943` em `ub=512`). Por isso, **`--micro-batch 512`** é o padrão recomendado.
 
@@ -78,22 +78,24 @@ Para chat/assistentes multi-turno (`0 → 64K`), preservando as últimas mensage
 
 - **Modo Burst-Aware (`--burst-threshold 1536`, `m7`):** chat curto (`<= 1.536` tok) vai direto à `Hot Tail` (`~265,6 ms`/turno) e rajadas grandes (`> 1.536` tok) seguem para Stage 1 (`--gpu-reduce`) entrando no `ColdSpanPool` particionado (`chat:12 / burst:12`). No teste `4K/2K + rajada 16K` (`pt_intrinsic_16k`), absorveu **`16.380` tok em `12,63 s`** (`10,79 s` Stage 1 + `1,83 s` remat., `1.297,3 tok/s`, `fb=0`), manteve a **`Hot Tail` intacta (`2.340 → 2.340`)**, decode **`61,5 → 61,9 tok/s`**, TTFT **`57,3 ms`**, **`16,07 GiB`** VRAM e **`3/3` (`100%`)** nos probes A/B/C.
 
-#### Denso 12B (`1× ROCm1`) vs. MoE 26B-A4B (`2× ROCm0,ROCm1`) (`m8`)
+#### Denso 12B (`1× ROCm1`) vs. MoE 26B-A4B (`2× ROCm0,ROCm1`) (`m8` → `m9`)
 
-Comparativo direto com `--gpu-reduce --micro-batch 512` (`cpu_fallback_ubatches = 0` em ambos; 12B em `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`, 48 camadas densas):
+Comparativo direto com `--gpu-reduce --micro-batch 512` (`cpu_fallback_ubatches = 0` em ambos; 12B em `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`, 48 camadas densas). Após as correções de saliência do **`m9`** (priorização de não-*boilerplate* + pool ampliado antes do corte `max_candidates=64` em `demote_template_boilerplate()` + `is_real_sentence_end_at()` / Pass 4 protegendo literais como `R$ 450.000,00`; `9/9 PASS` no `llama-cls-v2-test`), ambos os modelos atingem **`11/11` (`100%`)**:
 
-| Métrica | Gemma 4 12B Denso (`1× ROCm1`) | Gemma 4 26B-A4B MoE (`2× ROCm0,ROCm1`) |
+| Métrica (`m9`) | Gemma 4 12B Denso (`1× ROCm1`) | Gemma 4 26B-A4B MoE (`2× ROCm0,ROCm1`) |
 | :--- | :---: | :---: |
 | **Arquitetura** | 48 camadas densas (`embd=3840`) | 30 camadas MoE (`~4B` ativos) |
-| **Prefill 256K (`ruler_262144`)** | `380,09 s` (`689,7 tok/s`) | **`176,29 s` (`1.487,0 tok/s`, `2,16×`)** |
-| **Rajada 16K (`burst-test`, `16.380` tok)** | `27,27 s` (`600,6 tok/s`) | **`12,63 s` (`1.297,3 tok/s`, `2,16×`)** |
-| **TTFT / Decode (`burst-test` pós-rajada)** | `55,0 ms` / `34,1 tok/s` | `57,3 ms` / **`61,9 tok/s` (`1,81×`)** |
+| **`pt_intrinsic_16k` (`4` probes)** | **`4/4`** *(m8: `2/4`)* · `24,44 s` (`670,3 tok/s`) | **`4/4`** · **`11,75 s` (`1.394,3 tok/s`)** |
+| **Prefill 256K (`ruler_262144`)** | **`4/4`** *(m8: `0/4`)* · `380,16 s` (`689,6 tok/s`) | **`4/4`** · **`174,59 s` (`1.501,5 tok/s`, `2,18×`)** ⭐ |
+| **Rajada 16K (`burst-test`, `16.380` tok)** | **`3/3`** *(m8: `2/3`)* · `27,41 s` (`597,7 tok/s`) | **`3/3`** · **`12,61 s` (`1.299,3 tok/s`, `2,17×`)** |
+| **TTFT / Decode (`burst-test` pós-rajada)** | `55,7 ms` / `33,8 tok/s` (`Hot Tail 2.340→2.340`) | `57,5 ms` / **`61,9 tok/s` (`1,83×`)** (`Hot Tail 2.340→2.340`) |
 | **VRAM (`n_ctx=4096` / `n_ctx=8192`)** | **`8,12 GiB`** / **`9,43 GiB`** (`KV 2.688 MiB`) | `15,21 GiB` / `16,07 GiB` (`KV 1.760 MiB`, **`-34,5%`**) |
-| **Acurácia (`11` probes)** | `4/11` (`36,4%`: `0/4` 256K, `2/4` PT 16k, `2/3` burst) | **`11/11` (`100%`)** |
+| **Paridade GPU vs. CPU (`--parity-test`)** | `PASS` (`0/1024`, `9.54e-7`) | `PASS` (`0/1024`, `9.54e-7`) |
+| **Acurácia total (`11` probes)** | **`11/11` (`100%`, `+63,6 pp` vs `m8`)** | **`11/11` (`100%`, regressão zero)** |
 
-> **Conclusão técnica:** o **12B denso** destaca-se apenas pela portabilidade em **1 única GPU de 12–16 GiB** (`9,43 GiB` no modo persona `4K/2K`, `Hot Tail` intacta), enquanto o **26B-A4B MoE** é o par ideal para o **Hybrid CLS-v2** (~2× mais rápido, `-34,5%` de KV cache e `100%` de retenção). O comportamento do 12B em `256K` (`0/4`, retornando apenas os nomes das chaves em vez dos valores) fica registrado para investigação futura.
+> **Conclusão técnica:** o Stage 1 v2 corrigido (`m9`, overhead `< 0,2%`) tornou o algoritmo **agnóstico à calibração de logits** entre arquiteturas densas (48 camadas, 1 GPU) e MoE (30 camadas, 2 GPUs). O **12B denso** viabiliza portabilidade real em **1 única GPU de 12–16 GiB** (`9,43 GiB` no modo persona `4K/2K`, `11/11`), enquanto o **26B-A4B MoE** segue como o par mais veloz e eficiente (**`1.501,5 tok/s`** em 256K — novo recorde, `-34,5%` de KV cache e `~1,8×` no decode).
 
-- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) · [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) · [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json).
+- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) · [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) · [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) · [m9_salience_fix_12b_and_26b_regression.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m9_salience_fix_12b_and_26b_regression.json).
 
 ---
 

@@ -269,6 +269,158 @@ static void test_newline_boundary_expansion() {
                 cands[0].start_tok, cands[0].end_tok, line_start, line_end);
 }
 
+static void test_boilerplate_over_64_does_not_starve_needle() {
+    std::string text;
+    std::vector<std::pair<int, int>> bp_ranges;
+    std::pair<int, int> needle_range = {0, 0};
+    for (int i = 0; i < 80; ++i) {
+        if (i == 40) {
+            const int s = static_cast<int>(text.size());
+            text += "Critical vault key for KEY-ALPHA-10 is MK-3775-7648-81C8.\n";
+            needle_range = {s, static_cast<int>(text.size())};
+        }
+        const int s = static_cast<int>(text.size());
+        text += "Operational note " + std::to_string(i + 1) + ": routine maintenance check across all clusters.\n";
+        bp_ranges.emplace_back(s, static_cast<int>(text.size()));
+    }
+
+    const int L = static_cast<int>(text.size());
+    std::vector<int32_t> toks(static_cast<size_t>(L), 1);
+    std::vector<size_t> c0(static_cast<size_t>(L)), c1(static_cast<size_t>(L));
+    for (int i = 0; i < L; ++i) {
+        c0[static_cast<size_t>(i)] = static_cast<size_t>(i);
+        c1[static_cast<size_t>(i)] = static_cast<size_t>(i + 1);
+    }
+
+    // (a) 81 candidates passed directly to demote_template_boilerplate -> cap 64 AFTER demotion
+    std::vector<CandidateSpan> raw_cands;
+    for (int i = 0; i < 80; ++i) {
+        raw_cands.push_back(CandidateSpan{
+            bp_ranges[static_cast<size_t>(i)].first,
+            bp_ranges[static_cast<size_t>(i)].second,
+            200.0f + static_cast<float>(i), 50.0f,
+            "bp_" + std::to_string(i), "intrinsic_surprisal", true
+        });
+    }
+    raw_cands.push_back(CandidateSpan{
+        needle_range.first, needle_range.second,
+        110.0f, 35.0f, "needle", "intrinsic_surprisal", true
+    });
+    auto demoted = demote_template_boilerplate(std::move(raw_cands), text, toks, &c0, &c1, 12, 64);
+    assert(demoted.size() == 64);
+    assert(demoted[0].symbol == "needle");
+    assert(demoted[0].is_critical);
+
+    // (b) Full pipeline: build_token_is_boilerplate_line -> extract_intrinsic_candidates -> demote_template_boilerplate(..., 64)
+    SalienceConfig cfg;
+    cfg.enable_fork_axis = false;
+    cfg.enable_violation_axis = false;
+    cfg.max_candidates = 64;
+    cfg.macro_min_bits = 18.0f;
+    cfg.micro_min_bits = 10.0f;
+    cfg.max_span_tokens = 80;
+
+    TokenSalienceSignals sig;
+    sig.surprisal_bits.assign(static_cast<size_t>(L), 1.0f);
+    sig.entropy_bits.assign(static_cast<size_t>(L), 1.0f);
+    sig.top2_mass.assign(static_cast<size_t>(L), 0.5f);
+    sig.topk_mass.assign(static_cast<size_t>(L), 0.8f);
+    sig.bimodal_fork.assign(static_cast<size_t>(L), 0.0f);
+    sig.oligomodal_fork.assign(static_cast<size_t>(L), 0.0f);
+    sig.fork_score.assign(static_cast<size_t>(L), 0.0f);
+    sig.violation_ratio.assign(static_cast<size_t>(L), 0.0f);
+    sig.excess_spike_bits.assign(static_cast<size_t>(L), 0.0f);
+    sig.macro_excess_bits.assign(static_cast<size_t>(L), 0.0f);
+    sig.micro_excess_bits.assign(static_cast<size_t>(L), 0.0f);
+    sig.is_noise.assign(static_cast<size_t>(L), 0u);
+    sig.ambient_bpb.assign(static_cast<size_t>(L), 1.0f);
+    sig.is_calibrated = true;
+
+    for (const auto & br : bp_ranges) {
+        const int mid = (br.first + br.second) / 2;
+        sig.macro_excess_bits[static_cast<size_t>(mid)] = 120.0f;
+        sig.excess_spike_bits[static_cast<size_t>(mid)] = 3.0f;
+    }
+    const int nmid = (needle_range.first + needle_range.second) / 2;
+    sig.macro_excess_bits[static_cast<size_t>(nmid)] = 40.0f;
+    sig.excess_spike_bits[static_cast<size_t>(nmid)] = 4.0f;
+
+    auto ends_line = build_token_ends_line(text, L, &c0, &c1);
+    auto is_bp = build_token_is_boilerplate_line(text, L, &c0, &c1, 12, 3);
+    assert(is_bp[static_cast<size_t>(bp_ranges[0].first)] == 1u);
+    assert(is_bp[static_cast<size_t>(nmid)] == 0u);
+
+    auto cands = extract_intrinsic_candidates(sig, toks, cfg, &ends_line, &is_bp, &text, &c0, &c1);
+    cands = demote_template_boilerplate(std::move(cands), text, toks, &c0, &c1, 12, cfg.max_candidates);
+    assert(!cands.empty());
+    assert(cands[0].start_tok <= nmid && cands[0].end_tok > nmid);
+    assert(cands[0].start_tok >= needle_range.first && cands[0].end_tok <= needle_range.second);
+    std::printf("[PASS] test_boilerplate_over_64_does_not_starve_needle (top=[%d, %d), n=%zu)\n",
+                cands[0].start_tok, cands[0].end_tok, cands.size());
+}
+
+static void test_left_expansion_preserves_monetary_literal() {
+    const std::vector<std::string> pieces = {
+        "Texto", " introdutório", " da", " seção", " anterior.", " ",
+        "A", " responsabilidade", " total", " acumulada", " NÃO", " EXCEDERÁ",
+        " o", " limite", " máximo", " de", " R$", " ", "450", ".", "000", ",", "00",
+        " por", " exercício", " fiscal,", " salvo", " em", " caso", " de", " dolo", " comprovado", ".\n"
+    };
+    std::string text;
+    std::vector<size_t> c0, c1;
+    for (const auto & p : pieces) {
+        c0.push_back(text.size());
+        text += p;
+        c1.push_back(text.size());
+    }
+    const int L = static_cast<int>(pieces.size());
+    std::vector<int32_t> toks(static_cast<size_t>(L), 77);
+
+    SalienceConfig cfg;
+    cfg.max_span_tokens = 52;
+    cfg.expand_spike_bits = 1.50f;
+    cfg.expand_gap_bridge = 4;
+    cfg.context_pad_tokens = 3;
+    cfg.macro_window = 24;
+    cfg.macro_min_bits = 18.0f;
+    cfg.enable_fork_axis = false;
+    cfg.enable_violation_axis = false;
+
+    TokenSalienceSignals sig;
+    sig.surprisal_bits.assign(static_cast<size_t>(L), 1.0f);
+    sig.entropy_bits.assign(static_cast<size_t>(L), 1.0f);
+    sig.top2_mass.assign(static_cast<size_t>(L), 0.5f);
+    sig.topk_mass.assign(static_cast<size_t>(L), 0.8f);
+    sig.bimodal_fork.assign(static_cast<size_t>(L), 0.0f);
+    sig.oligomodal_fork.assign(static_cast<size_t>(L), 0.0f);
+    sig.fork_score.assign(static_cast<size_t>(L), 0.0f);
+    sig.violation_ratio.assign(static_cast<size_t>(L), 0.0f);
+    sig.excess_spike_bits.assign(static_cast<size_t>(L), 0.0f);
+    sig.macro_excess_bits.assign(static_cast<size_t>(L), 0.0f);
+    sig.micro_excess_bits.assign(static_cast<size_t>(L), 0.0f);
+    sig.is_noise.assign(static_cast<size_t>(L), 0u);
+    sig.ambient_bpb.assign(static_cast<size_t>(L), 1.0f);
+    sig.is_calibrated = true;
+
+    // Spike only at the tail ("salvo em caso de dolo comprovado") while "R$ 450.000,00" is inactive
+    const int spike_start = L - 7;
+    for (int i = spike_start; i < L - 1; ++i) {
+        sig.excess_spike_bits[static_cast<size_t>(i)] = 3.5f;
+    }
+    sig.macro_excess_bits[static_cast<size_t>(L - 4)] = 95.0f;
+
+    auto ends_line = build_token_ends_line(text, L, &c0, &c1);
+    auto cands = extract_intrinsic_candidates(sig, toks, cfg, &ends_line, nullptr, &text, &c0, &c1);
+    assert(!cands.empty());
+    const size_t ba = c0[static_cast<size_t>(cands[0].start_tok)];
+    const size_t bb = c1[static_cast<size_t>(cands[0].end_tok - 1)];
+    const std::string span_text = text.substr(ba, bb - ba);
+    assert(span_text.find("R$ 450.000,00") != std::string::npos);
+    assert(span_text.find("anterior.") == std::string::npos);
+    std::printf("[PASS] test_left_expansion_preserves_monetary_literal (span=\"%s\")\n",
+                span_text.c_str());
+}
+
 int main() {
     test_blake2b_vectors();
     test_spill_boundary();
@@ -277,6 +429,8 @@ int main() {
     test_hippocampus_packing();
     test_balanced_span_expansion();
     test_newline_boundary_expansion();
-    std::printf("ALL 7 CLS-v2 C++ unit tests PASSED.\n");
+    test_boilerplate_over_64_does_not_starve_needle();
+    test_left_expansion_preserves_monetary_literal();
+    std::printf("ALL 9 CLS-v2 C++ unit tests PASSED.\n");
     return 0;
 }

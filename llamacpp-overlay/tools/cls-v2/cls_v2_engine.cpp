@@ -525,10 +525,16 @@ CLSPrefillStats CLSV2Engine::prefill(
     std::vector<CandidateSpan> cands;
     if (sig.is_calibrated) {
         auto ends_line = build_token_ends_line(source_text, static_cast<int>(tokens.size()), tok_char_starts, tok_char_ends);
-        cands = extract_intrinsic_candidates(sig, tokens, cfg_.salience, ends_line.empty() ? nullptr : &ends_line);
+        auto is_bp = build_token_is_boilerplate_line(source_text, static_cast<int>(tokens.size()), tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len, 3);
+        cands = extract_intrinsic_candidates(
+            sig, tokens, cfg_.salience,
+            ends_line.empty() ? nullptr : &ends_line,
+            is_bp.empty() ? nullptr : &is_bp,
+            source_text.empty() ? nullptr : &source_text,
+            tok_char_starts, tok_char_ends);
     }
     cands = demote_template_boilerplate(
-        std::move(cands), source_text, tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len);
+        std::move(cands), source_text, tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len, cfg_.salience.max_candidates);
     last_candidates_ = cands;
 
     packed_ = select_and_pack_hippocampus(tokens, cands, sig.is_noise, sig.noise_shed_ratio, cfg_.salience, cfg_.bloom_bytes);
@@ -716,10 +722,16 @@ CLSUpdateDiffStats CLSV2Engine::update_diff(
     std::vector<CandidateSpan> cands;
     if (sig.is_calibrated) {
         auto ends_line = build_token_ends_line(diff_text, static_cast<int>(diff_tokens.size()), tok_char_starts, tok_char_ends);
-        cands = extract_intrinsic_candidates(sig, diff_tokens, cfg_.salience, ends_line.empty() ? nullptr : &ends_line);
+        auto is_bp = build_token_is_boilerplate_line(diff_text, static_cast<int>(diff_tokens.size()), tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len, 3);
+        cands = extract_intrinsic_candidates(
+            sig, diff_tokens, cfg_.salience,
+            ends_line.empty() ? nullptr : &ends_line,
+            is_bp.empty() ? nullptr : &is_bp,
+            diff_text.empty() ? nullptr : &diff_text,
+            tok_char_starts, tok_char_ends);
     }
     cands = demote_template_boilerplate(
-        std::move(cands), diff_text, diff_tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len);
+        std::move(cands), diff_text, diff_tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len, cfg_.salience.max_candidates);
 
     const auto prev_tokens = packed_.tokens;
     packed_ = merge_diff_pack_hippocampus(packed_, diff_tokens, cands, sig.is_noise, sig.noise_shed_ratio, cfg_.salience);
@@ -867,11 +879,17 @@ CLSChunkSalienceResult CLSV2Engine::extract_salient_chunk(
 
     if (sig.is_calibrated) {
         auto ends_line = build_token_ends_line(source_text, static_cast<int>(tokens.size()), tok_char_starts, tok_char_ends);
-        res.candidates = extract_intrinsic_candidates(sig, tokens, cfg_.salience, ends_line.empty() ? nullptr : &ends_line);
+        auto is_bp = build_token_is_boilerplate_line(source_text, static_cast<int>(tokens.size()), tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len, 3);
+        res.candidates = extract_intrinsic_candidates(
+            sig, tokens, cfg_.salience,
+            ends_line.empty() ? nullptr : &ends_line,
+            is_bp.empty() ? nullptr : &is_bp,
+            source_text.empty() ? nullptr : &source_text,
+            tok_char_starts, tok_char_ends);
     }
     res.is_noise = std::move(sig.is_noise);
     res.candidates = demote_template_boilerplate(
-        std::move(res.candidates), source_text, tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len);
+        std::move(res.candidates), source_text, tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len, cfg_.salience.max_candidates);
     res.reduce_cpu_ms += elapsed_ms(tr1);
     return res;
 }

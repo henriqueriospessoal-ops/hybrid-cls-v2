@@ -128,13 +128,42 @@ std::vector<float> sliding_window_sum(const std::vector<float> & vals, int windo
     return out;
 }
 
+bool is_real_sentence_end_at(const std::string & text, size_t p) {
+    if (p >= text.size()) {
+        return false;
+    }
+    const char ch = text[p];
+    if (ch != '.' && ch != '!' && ch != '?') {
+        return false;
+    }
+    // Must be followed by whitespace (never split inside 450.000,00, 1.250, 3.14, 12.3, self.foo, URLs).
+    if (p + 1 >= text.size() || !std::isspace(static_cast<unsigned char>(text[p + 1]))) {
+        return false;
+    }
+    if (ch == '.') {
+        // Avoid splitting after numbered list / clause markers ("12. ") or single-letter abbreviations ("R. ").
+        if (p > 0 && std::isdigit(static_cast<unsigned char>(text[p - 1]))) {
+            return false;
+        }
+        if (p > 0 && std::isalpha(static_cast<unsigned char>(text[p - 1]))) {
+            if (p == 1 || std::isspace(static_cast<unsigned char>(text[p - 2]))) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 std::pair<int, int> adaptive_expand_span(
     int center,
     int core_half,
     const std::vector<uint8_t> & active_mask,
     const std::vector<uint8_t> & is_noise,
     const SalienceConfig & cfg,
-    const std::vector<uint8_t> * ends_line = nullptr) {
+    const std::vector<uint8_t> * ends_line = nullptr,
+    const std::string * source_text = nullptr,
+    const std::vector<size_t> * tok_char_starts = nullptr,
+    const std::vector<size_t> * tok_char_ends = nullptr) {
     const int L = static_cast<int>(active_mask.size());
     const int max_w = cfg.max_span_tokens;
     const int bridge = cfg.expand_gap_bridge;
@@ -175,7 +204,7 @@ std::pair<int, int> adaptive_expand_span(
             left_floor = std::max(prev_line_start, std::max(0, c - max_w / 3));
         }
 
-        if (line_end - c >= 4) {
+        if (line_end - c >= 4 || (line_end - line_start) >= 12) {
             right_ceil = line_end;
         } else if (line_end < L) {
             int next_line_end = L;
@@ -276,6 +305,31 @@ std::pair<int, int> adaptive_expand_span(
     }
     t0 = std::max(left_floor, t0 - pad_left);
     t1 = std::min(right_ceil, t1 + pad_right);
+
+    // Pass 4 (Left sentence/line completion without splitting numeric/monetary literals like R$ 450.000,00)
+    if (source_text != nullptr && !source_text->empty()
+        && tok_char_starts != nullptr && tok_char_ends != nullptr
+        && static_cast<int>(tok_char_starts->size()) == L
+        && static_cast<int>(tok_char_ends->size()) == L
+        && t0 > left_floor && (t1 - t0) < max_w) {
+        const size_t tlen = source_text->size();
+        while (t0 > left_floor && (t1 - t0) < max_w && !is_noise[static_cast<size_t>(t0 - 1)]) {
+            const int prev = t0 - 1;
+            const size_t b0 = std::min(tlen, (*tok_char_starts)[static_cast<size_t>(prev)]);
+            const size_t b1 = std::min(tlen, (*tok_char_ends)[static_cast<size_t>(prev)]);
+            bool hits_sent_end = false;
+            for (size_t p = b0; p < b1; ++p) {
+                if (is_real_sentence_end_at(*source_text, p)) {
+                    hits_sent_end = true;
+                    break;
+                }
+            }
+            if (hits_sent_end) {
+                break;
+            }
+            --t0;
+        }
+    }
 
     while (t0 < t1 && is_noise[static_cast<size_t>(t0)]) {
         ++t0;
@@ -859,7 +913,8 @@ std::vector<CandidateSpan> demote_template_boilerplate(
     const std::vector<int32_t> & tok_list,
     const std::vector<size_t> * tok_char_starts,
     const std::vector<size_t> * tok_char_ends,
-    int min_skel_len) {
+    int min_skel_len,
+    int max_candidates) {
     if (candidates.empty()) {
         return candidates;
     }
@@ -960,7 +1015,50 @@ std::vector<CandidateSpan> demote_template_boilerplate(
         }
         return a.start_tok < b.start_tok;
     });
+    if (max_candidates > 0 && static_cast<int>(candidates.size()) > max_candidates) {
+        candidates.resize(static_cast<size_t>(max_candidates));
+    }
     return candidates;
+}
+
+std::vector<uint8_t> build_token_is_boilerplate_line(
+    const std::string & text,
+    int L,
+    const std::vector<size_t> * tok_char_starts,
+    const std::vector<size_t> * tok_char_ends,
+    int min_skel_len,
+    int min_repeat_freq) {
+    std::vector<uint8_t> out(static_cast<size_t>(std::max(0, L)), 0u);
+    if (text.empty() || L <= 0) {
+        return out;
+    }
+    LineSkeletonTable tbl = build_line_skeleton_table(text, min_skel_len);
+    if (tbl.ends.empty()) {
+        return out;
+    }
+    const size_t txt_len = text.size();
+    const bool has_offsets = (tok_char_starts != nullptr && tok_char_ends != nullptr
+        && static_cast<int>(tok_char_starts->size()) == L
+        && static_cast<int>(tok_char_ends->size()) == L);
+    const double scale = static_cast<double>(txt_len) / static_cast<double>(L);
+    size_t li = 0;
+    for (int i = 0; i < L; ++i) {
+        size_t c0 = 0;
+        if (has_offsets) {
+            c0 = std::min(txt_len, (*tok_char_starts)[static_cast<size_t>(i)]);
+        } else {
+            c0 = std::min(txt_len, static_cast<size_t>(std::max(0.0, std::floor(static_cast<double>(i) * scale))));
+        }
+        while (li + 1 < tbl.ends.size() && tbl.ends[li] <= c0) {
+            ++li;
+        }
+        if (li < tbl.skels.size()
+            && static_cast<int>(tbl.skels[li].size()) >= min_skel_len
+            && tbl.line_freqs[li] >= min_repeat_freq) {
+            out[static_cast<size_t>(i)] = 1u;
+        }
+    }
+    return out;
 }
 
 std::vector<uint8_t> build_token_ends_line(
@@ -992,7 +1090,11 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
     const TokenSalienceSignals & sig,
     const std::vector<int32_t> & tok_list,
     const SalienceConfig & cfg,
-    const std::vector<uint8_t> * token_ends_line) {
+    const std::vector<uint8_t> * token_ends_line,
+    const std::vector<uint8_t> * token_is_boilerplate,
+    const std::string * source_text,
+    const std::vector<size_t> * tok_char_starts,
+    const std::vector<size_t> * tok_char_ends) {
     const int L = static_cast<int>(sig.surprisal_bits.size());
     if (L <= 0) {
         return {};
@@ -1031,18 +1133,47 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
         return s;
     };
 
-    auto find_max = [&](const std::vector<float> & arr, const std::vector<uint8_t> & covered) -> std::pair<float, int> {
-        float best_v = 0.0f;
-        int best_p = 0;
+    const bool use_bp = (token_is_boilerplate != nullptr && static_cast<int>(token_is_boilerplate->size()) == L);
+    auto find_max = [&](const std::vector<float> & arr, const std::vector<uint8_t> & covered, float min_threshold) -> std::pair<float, int> {
+        if (!use_bp) {
+            float best_v = 0.0f;
+            int best_p = 0;
+            for (int i = 0; i < L; ++i) {
+                const size_t idx = static_cast<size_t>(i);
+                const float v = covered[idx] ? 0.0f : arr[idx];
+                if (v > best_v) {
+                    best_v = v;
+                    best_p = i;
+                }
+            }
+            return {best_v, best_p};
+        }
+        float best_non_bp_v = 0.0f;
+        int best_non_bp_p = 0;
+        float best_bp_v = 0.0f;
+        int best_bp_p = 0;
         for (int i = 0; i < L; ++i) {
             const size_t idx = static_cast<size_t>(i);
-            const float v = covered[idx] ? 0.0f : arr[idx];
-            if (v > best_v) {
-                best_v = v;
-                best_p = i;
+            if (covered[idx]) {
+                continue;
+            }
+            const float v = arr[idx];
+            if (!(*token_is_boilerplate)[idx]) {
+                if (v > best_non_bp_v) {
+                    best_non_bp_v = v;
+                    best_non_bp_p = i;
+                }
+            } else {
+                if (v > best_bp_v) {
+                    best_bp_v = v;
+                    best_bp_p = i;
+                }
             }
         }
-        return {best_v, best_p};
+        if (best_non_bp_v >= min_threshold) {
+            return {best_non_bp_v, best_non_bp_p};
+        }
+        return {best_bp_v, best_bp_p};
     };
 
     std::vector<CandidateSpan> raw_spans;
@@ -1052,11 +1183,11 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
         auto covered = sig.is_noise;
         const int core_half = std::min(8, std::max(3, cfg.macro_window / 3));
         for (int p = 0; p < cfg.max_macro_peaks; ++p) {
-            auto [val, bp] = find_max(sig.macro_excess_bits, covered);
+            auto [val, bp] = find_max(sig.macro_excess_bits, covered, cfg.macro_min_bits);
             if (val < cfg.macro_min_bits) {
                 break;
             }
-            auto [t0, t1] = adaptive_expand_span(bp, core_half, active, sig.is_noise, cfg, token_ends_line);
+            auto [t0, t1] = adaptive_expand_span(bp, core_half, active, sig.is_noise, cfg, token_ends_line, source_text, tok_char_starts, tok_char_ends);
             for (int i = t0; i < t1; ++i) {
                 covered[static_cast<size_t>(i)] = 1u;
             }
@@ -1081,11 +1212,11 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
     if (cfg.enable_violation_axis && sig.is_calibrated) {
         auto covered = sig.is_noise;
         for (int p = 0; p < cfg.max_violation_peaks; ++p) {
-            auto [val, bp] = find_max(sig.violation_ratio, covered);
+            auto [val, bp] = find_max(sig.violation_ratio, covered, cfg.violation_ratio_threshold);
             if (val < cfg.violation_ratio_threshold) {
                 break;
             }
-            auto [t0, t1] = adaptive_expand_span(bp, 2, active, sig.is_noise, cfg, token_ends_line);
+            auto [t0, t1] = adaptive_expand_span(bp, 2, active, sig.is_noise, cfg, token_ends_line, source_text, tok_char_starts, tok_char_ends);
             for (int i = t0; i < t1; ++i) {
                 covered[static_cast<size_t>(i)] = 1u;
             }
@@ -1110,11 +1241,11 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
         auto covered = sig.is_noise;
         const int core_half = std::max(2, cfg.micro_window / 2);
         for (int p = 0; p < cfg.max_micro_peaks; ++p) {
-            auto [val, bp] = find_max(sig.micro_excess_bits, covered);
+            auto [val, bp] = find_max(sig.micro_excess_bits, covered, cfg.micro_min_bits);
             if (val < cfg.micro_min_bits) {
                 break;
             }
-            auto [t0, t1] = adaptive_expand_span(bp, core_half, active, sig.is_noise, cfg, token_ends_line);
+            auto [t0, t1] = adaptive_expand_span(bp, core_half, active, sig.is_noise, cfg, token_ends_line, source_text, tok_char_starts, tok_char_ends);
             for (int i = t0; i < t1; ++i) {
                 covered[static_cast<size_t>(i)] = 1u;
             }
@@ -1149,7 +1280,7 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
         }
         auto covered = sig.is_noise;
         for (int p = 0; p < cfg.max_fork_peaks; ++p) {
-            auto [val, bp] = find_max(fork_rank, covered);
+            auto [val, bp] = find_max(fork_rank, covered, 1e-9f);
             if (val <= 0.0f) {
                 break;
             }
@@ -1158,7 +1289,7 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
                 covered[static_cast<size_t>(bp)] = 1u;
                 continue;
             }
-            auto [t0, t1] = adaptive_expand_span(bp, 2, active, sig.is_noise, cfg, token_ends_line);
+            auto [t0, t1] = adaptive_expand_span(bp, 2, active, sig.is_noise, cfg, token_ends_line, source_text, tok_char_starts, tok_char_ends);
             for (int i = t0; i < t1; ++i) {
                 covered[static_cast<size_t>(i)] = 1u;
             }
@@ -1190,8 +1321,9 @@ std::vector<CandidateSpan> extract_intrinsic_candidates(
         }
         return a.start_tok < b.start_tok;
     });
-    if (static_cast<int>(merged.size()) > cfg.max_candidates) {
-        merged.resize(static_cast<size_t>(cfg.max_candidates));
+    const int pre_dedup_cap = std::max(cfg.max_candidates * 16, 1024);
+    if (static_cast<int>(merged.size()) > pre_dedup_cap) {
+        merged.resize(static_cast<size_t>(pre_dedup_cap));
     }
     return merged;
 }
