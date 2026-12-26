@@ -162,6 +162,8 @@ public:
     int vocab_size() const { return n_vocab_; }
     llama_token bos_token() const { return bos_tok_; }
     const llama_vocab * vocab() const { return vocab_; }
+    llama_model * model() const { return model_; }
+    llama_context * context() const { return ctx_; }
     const std::string & loaded_devices() const { return loaded_devices_; }
 
 private:

@@ -18,9 +18,10 @@ Este overlay empacota o motor **forward-only** do **Hybrid CLS-v2** (`ttt_steps=
 
 ```text
 llamacpp-overlay/
-├── tools/cls-v2/                         # Código C++17 / HIP autocontido (13 arquivos)
+├── tools/cls-v2/                         # Código C++17 / HIP autocontido (14 arquivos)
 │   ├── cls_v2_bench.cpp                  # Modo 1: ingestão em lote / docs até 256K (intacto)
-│   └── cls_v2_hybrid_sim.cpp             # Modo 2: sessões contínuas / persona (always-on & hybrid)
+│   ├── cls_v2_hybrid_sim.cpp             # Modo 2: sessões contínuas / persona (always-on & hybrid)
+│   └── cls_v2_vision_study.cpp           # Opcional (if TARGET mtmd): estudo multimodal & SWA pós-imagem
 ├── patches/0001-gpu-logits-reduce.patch  # Hook opcional llama_set_logits_dev_cb (0 diff em ggml/)
 ├── scripts/apply-to-llamacpp.sh          # Instalador idempotente para llama.cpp / rdna-boosts
 ├── PERSONA_HYBRID_MODE.md                # Guia dedicado do Modo 2 (Hybrid 4K/2K)
@@ -136,3 +137,13 @@ Com as correções de saliência do **`m9`** (priorização de não-*boilerplate
 | **Acurácia total (`11` probes)** | **`11/11` (`100%`, `+63,6 pp`)** | **`11/11` (`100%`, regressão zero)** |
 
 O Stage 1 corrigido é agora **agnóstico à calibração de logits** entre modelos densos (48 camadas, 1 GPU) e MoE (30 camadas, 2 GPUs), mantendo **`Hot Tail 2.340 → 2.340` intacta** e **`100%` de retenção** nos dois casos.
+
+### Visão Multimodal em ROCm (`gfx1200`) & Desidratação ([`m10`](../benchmarks/results/m10_vision_rocm_multimodal_study.json))
+
+Com `libmtmd` + `llama-mtmd-cli` (`--jinja`) e o alvo opcional `llama-cls-v2-vision-study` (`if(TARGET mtmd)` — não quebra builds text-only/Vulkan):
+
+- **Estabilidade `gfx1200`:** `0` crashes de shader e `0` fallback CPU no encoder em ambos os modelos.
+- **26B-A4B (`ROCm0,ROCm1`, `mmproj` ViT 27L `1,14 GiB`):** `17,27 GiB` VRAM total (`+1,20 GiB`), encode UI `754,7 ms` / Foto `335,7 ms`, decode pós-imagem **`71,6–73,6 tok/s`**, OCR **`4/4`**.
+- **12B (`ROCm1`, `mmproj` unificado `167 MiB`, `vision+audio`):** **`9,60 GiB`** VRAM total (`+0,17 GiB`), encode UI **`69,1 ms`** / Foto **`35,9 ms`** (**`~10,9×` mais rápido**), decode pós-imagem `37,5–38,4 tok/s`, OCR **`4/4`**.
+- **Desidratação Multimodal (Estratégia A + B):** Rota A (imagem casual `<= 280` tok) permanece literal na `Hot Tail` (`63,5 → 63,2 tok/s` no 26B com 3 imagens) e desidrata na compactação `4K→2K` (`264 → 63` tok, **`4,19×`**, até **`~17,8×`** em `1.120` tok, recall **`3/3`**); Rota B (*Visual Burst* `> 280` tok ou `>= 2` imagens) desidrata direto ao `ColdSpanPool` mantendo a `Hot Tail` **`1.194 → 1.194` intacta** (recall **`3/3`**).
+- **Invariância SWA pós-imagem:** **`max_logit_diff = 0.00000000` (`PASS`)** em ambos via `reset_session_kv()`. Veja detalhes e comandos em [`PERSONA_HYBRID_MODE.md`](PERSONA_HYBRID_MODE.md).

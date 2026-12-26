@@ -108,3 +108,41 @@ cmake --build build_hip --target llama-cls-v2-hybrid-sim -j$(nproc)
 ```
 
 > Em builds Vulkan (sem `0001-gpu-logits-reduce.patch`), o mesmo binário compila limpo usando redução CPU automaticamente.
+
+---
+
+## Visão Multimodal em ROCm (`gfx1200`) & Compressão no `Burst-Aware 4K/2K` (`m10`)
+
+Validado com `libmtmd.so.1.2.0` + `llama-mtmd-cli` (**com `--jinja`** para o template Gemma 4) e o binário condicional `llama-cls-v2-vision-study` (`if(TARGET mtmd)` no `CMakeLists.txt`). **0 crashes de shader e 0 fallbacks CPU no encoder** em `ROCm1` (`gfx1200`). Recibo completo: [`m10_vision_rocm_multimodal_study.json`](../benchmarks/results/m10_vision_rocm_multimodal_study.json).
+
+### Benchmark Comparativo (`n_ctx = 8192`, `ub = 512`)
+
+| Métrica | Gemma 4 26B-A4B (`ROCm0,ROCm1`, `mmproj: ROCm1`) | Gemma 4 12B (`ROCm1`, `mmproj: ROCm1`) |
+| :--- | :---: | :---: |
+| **Projector (`mmproj`)** | `gemma4v` (ViT 27 camadas, `1.137,8 MiB`) | `gemma4uv + gemma4ua` (`167,0 MiB`, **`vision+audio`**) |
+| **VRAM total (`+Δ mmproj`)** | `17,27 GiB` (`+1,20 GiB`) | **`9,60 GiB` (`+0,17 GiB`)** |
+| **Encode UI (`1280×720`, `264` tok) / Foto (`640×488`, `130` tok)** | `754,7 ms` / `335,7 ms` | **`69,1 ms` / `35,9 ms` (`~10,9×` mais rápido)** |
+| **Decode pós-imagem (UI / Foto)** | **`71,6–73,6 tok/s`** | `37,5–38,4 tok/s` |
+| **OCR UI (`CONTR` / `R$` / `STATUS` / `VAULT`)** | **`4/4`** | **`4/4`** |
+| **Invariância SWA pós-imagem** | **`max_logit_diff = 0.00000000` (`PASS`)** | **`max_logit_diff = 0.00000000` (`PASS`)** |
+
+### Política Dupla de Compressão Multimodal (Estratégia A + Estratégia B)
+
+Como embeddings visuais não possuem `token_id` discreto para o *surprisal* do Stage 1 (`--gpu-reduce`), combinamos duas rotas no `Burst-Aware 4K/2K`:
+
+- **Escala na `Hot Tail` (`0 → 3` imagens no KV):** decode quase inalterado (`63,5 → 63,2 tok/s` no 26B; `34,9 → 33,6 tok/s` no 12B). No teto padrão (`image_max_tokens = 280`), cabem **~13 prints UI** (`290` tok/turno) ou **~24 fotos** (`156` tok/turno) antes de `4.096` tok; em alta resolução (`--image-max-tokens 1120`), **3 prints pesados** já disparam compactação.
+- **Rota A — Desidratação Semântica na Compactação (imagem casual `<= 280` tok):** mantém embeddings literais na `Hot Tail` enquanto ativa; ao compactar `4K → 2K`, descarta os patches visuais e passa a âncora textual `[Memória Visual #N: ...]` pelo Stage 1 (`--gpu-reduce`) → `ColdSpanPool`. Reduz **`264 → 63` tok (`4,19×`; até `~17,8×` em `1.120` tok)** com **`cpu_fallback = 0`** e recall **`3/3`** em ambos os modelos.
+- **Rota B — *Visual Burst* Imediato (`> 280` tok ou `>= 2` imagens):** extrai imediatamente OCR/resumo estruturado, injeta direto no `ColdSpanPool` (`chat/burst`), descarta os patches logo após a resposta e rematerializa via `reset_session_kv()`. Com 2 imagens (`394 → 142–144` tok, **`2,74–2,77×`**), manteve a **`Hot Tail` 100% intacta (`1.194 → 1.194` tok)**, `cpu_fallback = 0` e recall **`3/3`** nos dois modelos.
+- **Segurança SWA:** como `mtmd` alterna `llama_set_causal_attn(false) → true`, toda rematerialização após turno multimodal deve usar `reset_session_kv()` (verificado **`max_logit_diff = 0.00000000`** no 26B-A4B e no 12B).
+
+```bash
+# Compilar e rodar o estudo multimodal (requer target mtmd habilitado)
+cmake --build build_hip --target mtmd llama-mtmd-cli llama-cls-v2-vision-study -j$(nproc)
+
+./build_hip/bin/llama-cls-v2-vision-study \
+  --model /caminho/para/gemma-4-26B-A4B-it-Q4_0.gguf \
+  --mmproj /caminho/para/mmproj-F16gemma-4-26B-A4B-it-qat-UD-Q4_K.gguf \
+  --device ROCm0,ROCm1 --mmproj-device ROCm1 --ctx 8192 --micro-batch 512 \
+  --image-ui /caminho/para/ui.png --image-photo /caminho/para/photo.jpg \
+  --output /caminho/para/m10_out.json
+```

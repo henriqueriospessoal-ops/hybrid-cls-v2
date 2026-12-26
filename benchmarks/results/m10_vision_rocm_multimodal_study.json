@@ -1,0 +1,388 @@
+{
+  "experiment": "m10_vision_rocm_multimodal_study",
+  "backend": "llama.cpp-rdna-boosts-rocm-hip-gfx1200",
+  "mtmd_build": {
+    "status": "PASS",
+    "artifacts": [
+      "libmtmd.so.1.2.0",
+      "llama-mtmd-cli",
+      "llama-cls-v2-vision-study"
+    ],
+    "cls_v2_unit_tests": "9/9 PASS",
+    "note": "llama-mtmd-cli requires --jinja for Gemma 4 chat template; default image_max_tokens=280 (model supports up to 1120)."
+  },
+  "mmproj_discovery": {
+    "cortex_dir_count": 0,
+    "models_dir": [
+      {
+        "variant": "26B-A4B",
+        "file": "mmproj-F16gemma-4-26B-A4B-it-qat-UD-Q4_K.gguf",
+        "projector": "gemma4v (27-layer ViT, n_embd=1152, patch=16, n_merge=3)",
+        "size_mib": 1137.77,
+        "supports_vision": true,
+        "supports_audio": false
+      },
+      {
+        "variant": "12B",
+        "file": "mmproj-gemma4-12b-bf16-qat.gguf",
+        "projector": "gemma4uv + gemma4ua (unified patch projector, patch=48, n_merge=1, n_embd=3840)",
+        "size_mib": 167.0,
+        "supports_vision": true,
+        "supports_audio": true
+      }
+    ]
+  },
+  "gemma4_26b_a4b": {
+    "model_file": "gemma-4-26B-A4B-it-Q4_0.gguf",
+    "mmproj_file": "mmproj-F16gemma-4-26B-A4B-it-qat-UD-Q4_K.gguf",
+    "rocm_stability_gfx1200": "PASS (0 shader crashes, 0 CPU fallback on vision encoder)",
+    "vram_breakdown_mib": {
+      "base_model_rocm0": 7023.06,
+      "base_model_rocm1": 6902.86,
+      "kv_n_ctx_8192_rocm0": 960.0,
+      "kv_n_ctx_8192_rocm1": 800.0,
+      "base_compute_rocm0": 176.12,
+      "base_compute_rocm1": 593.87,
+      "base_total_gib": 16.07,
+      "mmproj_weights_rocm1": 1137.77,
+      "mmproj_output_buf_rocm1": 11.0,
+      "non_causal_compute_delta_rocm0": 78.67,
+      "total_vram_delta_mib": 1227.44,
+      "total_vram_delta_gib": 1.2,
+      "total_with_mmproj_gib": 17.27
+    },
+    "study": {
+      "devices": "ROCm0,ROCm1",
+      "exp1_images": [
+        {
+          "decode_ms": 726.104569,
+          "decode_tok_per_s": 71.6150293223124,
+          "encode_ms": 754.714197,
+          "eval_ms": 1817.132558,
+          "gen_tokens": 53,
+          "height": 720,
+          "label": "ui_ocr",
+          "n_image_tokens": 264,
+          "n_text_tokens": 60,
+          "n_total_tokens": 324,
+          "ocr_hits": {
+            "contract_id": true,
+            "liability_cap": true,
+            "vault_code": true
+          },
+          "output": "CONTR-VIS-8841-992X\nR$ 450.000,00\nSTATUS: ONLINE (99.94% UPTIME)\nVAULT-IMG-7391",
+          "ttft_ms": 2572.378782,
+          "width": 1280
+        },
+        {
+          "decode_ms": 951.39817,
+          "decode_tok_per_s": 73.57592457845489,
+          "encode_ms": 335.653411,
+          "eval_ms": 119.99567499999999,
+          "gen_tokens": 71,
+          "height": 488,
+          "label": "photo",
+          "n_image_tokens": 130,
+          "n_text_tokens": 35,
+          "n_total_tokens": 165,
+          "output": "Uma imagem de uma primeira página do jornal The New York Times, datada de 21 de julho de 1969, com a manchete \"MEN WALK ON MOON\" (Homens caminham na Lua). A página apresenta uma fotografia de astronautas na superfície lunar e vários artigos de notícias relacionados à missão Apollo 11.",
+          "ttft_ms": 455.894619,
+          "width": 640
+        }
+      ],
+      "exp2_hot_tail_scaling": [
+        {
+          "decode_tok_per_s": 63.52146989951777,
+          "delta_kv_tokens": 284,
+          "encode_ms": 0.0,
+          "eval_ms": 0.0,
+          "gen_tokens": 9,
+          "images_in_kv": 0,
+          "kv_used_tokens": 284,
+          "ttft_ms": 43.233967
+        },
+        {
+          "decode_tok_per_s": 64.66779492372507,
+          "delta_kv_tokens": 290,
+          "encode_ms": 687.767735,
+          "eval_ms": 191.254063,
+          "gen_tokens": 12,
+          "images_in_kv": 1,
+          "kv_used_tokens": 574,
+          "ttft_ms": 73.844891
+        },
+        {
+          "decode_tok_per_s": 62.32130000175201,
+          "delta_kv_tokens": 156,
+          "encode_ms": 350.968046,
+          "eval_ms": 161.973516,
+          "gen_tokens": 9,
+          "images_in_kv": 2,
+          "kv_used_tokens": 730,
+          "ttft_ms": 77.831801
+        },
+        {
+          "decode_tok_per_s": 63.240111238665776,
+          "delta_kv_tokens": 290,
+          "encode_ms": 700.764134,
+          "eval_ms": 183.154434,
+          "gen_tokens": 12,
+          "images_in_kv": 3,
+          "kv_used_tokens": 1020,
+          "ttft_ms": 81.453871
+        }
+      ],
+      "exp3_dehydration": {
+        "strategy_a_dehydrate_on_compaction": {
+          "active_kv_tokens": 1700,
+          "anchor_text": "[Memória Visual #1 — Tela de Auditoria]: CONTR-VIS-8841-992X R$ 450.000,00 STATUS: ONLINE (99.94% UPTIME) VAULT-IMG-7391\n",
+          "anchor_text_tokens": 63,
+          "cold_packed_tokens": 504,
+          "compression_ratio": 4.190476190476191,
+          "cpu_fallback_ubatches": 0,
+          "decode_tok_per_s": 66.68989735929588,
+          "gpu_reduce_ms": 19.930338859558105,
+          "hits": {
+            "contract_id": true,
+            "liability_cap": true,
+            "vault_code": true
+          },
+          "hot_tokens": 1194,
+          "matched": 3,
+          "recall_output": "Código do contrato: CONTR-VIS-8841-992X\nValor: R$ 450.000,00\nCódigo VAULT: VAULT-IMG-7391",
+          "remat_ms": 892.378859,
+          "total": 3,
+          "ttft_ms": 76.555957,
+          "visual_tokens_discarded": 264
+        },
+        "strategy_b_visual_burst_immediate": {
+          "active_kv_tokens": 1860,
+          "anchor_text_tokens": 144,
+          "cold_packed_tokens": 664,
+          "compression_ratio": 2.736111111111111,
+          "cpu_fallback_ubatches": 0,
+          "decode_tok_per_s": 64.11936416227675,
+          "gpu_reduce_ms": 10.057171404361725,
+          "hits": {
+            "contract_id": true,
+            "hot_tail_mug": true,
+            "vault_code": true
+          },
+          "hot_tail_intact": true,
+          "hot_tail_recall_output": "You left a **blue ceramic mug** on the wooden railing.",
+          "hot_tokens_after": 1194,
+          "hot_tokens_before": 1194,
+          "matched": 3,
+          "remat_ms": 958.366961,
+          "total": 3,
+          "ttft_ms": 75.884818,
+          "visual_recall_output": "CONTR-VIS-8841-992X\nVAULT-IMG-7391",
+          "visual_tokens_discarded": 394
+        }
+      },
+      "exp4_swa_post_image": {
+        "generated_tokens_match": true,
+        "invariance": "PASS",
+        "max_logit_diff": 0.0,
+        "post_first_token_id": 31761,
+        "post_first_token_logit": 25.300033569335938,
+        "post_output": "PIN-5820-OMEGA",
+        "ref_first_token_id": 31761,
+        "ref_first_token_logit": 25.300033569335938,
+        "ref_output": "PIN-5820-OMEGA",
+        "top8_checksum_match": true
+      },
+      "micro_batch": 512,
+      "mmproj_device": "ROCm1",
+      "mmproj_load_ms": 222.303876,
+      "n_ctx": 8192,
+      "support_audio": false,
+      "support_vision": true
+    }
+  },
+  "gemma4_12b": {
+    "model_file": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+    "mmproj_file": "mmproj-gemma4-12b-bf16-qat.gguf",
+    "rocm_stability_gfx1200": "PASS (0 shader crashes, 0 CPU fallback on vision encoder)",
+    "vram_breakdown_mib": {
+      "base_model_rocm1": 6390.19,
+      "kv_n_ctx_8192_rocm1": 2688.0,
+      "base_compute_rocm1": 579.78,
+      "base_total_gib": 9.43,
+      "mmproj_weights_rocm1": 167.0,
+      "mmproj_output_buf_rocm1": 3.87,
+      "non_causal_compute_delta_rocm1": 0.0,
+      "total_vram_delta_mib": 170.87,
+      "total_vram_delta_gib": 0.17,
+      "total_with_mmproj_gib": 9.6
+    },
+    "study": {
+      "devices": "ROCm1",
+      "exp1_images": [
+        {
+          "decode_ms": 1386.089639,
+          "decode_tok_per_s": 37.515611210769606,
+          "encode_ms": 69.129754,
+          "eval_ms": 811.7150320000001,
+          "gen_tokens": 53,
+          "height": 720,
+          "label": "ui_ocr",
+          "n_image_tokens": 264,
+          "n_text_tokens": 60,
+          "n_total_tokens": 324,
+          "ocr_hits": {
+            "contract_id": true,
+            "liability_cap": true,
+            "vault_code": true
+          },
+          "output": "CONTR-VIS-8841-992X\nR$ 450.000,00\nSTATUS: ONLINE (99.94% UPTIME)\nVAULT-IMG-7391",
+          "ttft_ms": 881.604131,
+          "width": 1280
+        },
+        {
+          "decode_ms": 1771.0481,
+          "decode_tok_per_s": 38.395343412750904,
+          "encode_ms": 35.874208,
+          "eval_ms": 211.05544200000003,
+          "gen_tokens": 69,
+          "height": 488,
+          "label": "photo",
+          "n_image_tokens": 130,
+          "n_text_tokens": 35,
+          "n_total_tokens": 165,
+          "output": "Esta imagem mostra a primeira página do jornal *The New York Times* de 21 de julho de 1969, com a manchete \"MEN WALK ON MOON\" (Homens caminham na Lua). O jornal detalha o pouso da missão Apollo 11 e as atividades dos astronautas na superfície lunar.",
+          "ttft_ms": 247.250617,
+          "width": 640
+        }
+      ],
+      "exp2_hot_tail_scaling": [
+        {
+          "decode_tok_per_s": 34.89861387312313,
+          "delta_kv_tokens": 284,
+          "encode_ms": 0.0,
+          "eval_ms": 0.0,
+          "gen_tokens": 11,
+          "images_in_kv": 0,
+          "kv_used_tokens": 284,
+          "ttft_ms": 39.799942
+        },
+        {
+          "decode_tok_per_s": 34.154779110028585,
+          "delta_kv_tokens": 290,
+          "encode_ms": 36.828072,
+          "eval_ms": 358.37008399999996,
+          "gen_tokens": 11,
+          "images_in_kv": 1,
+          "kv_used_tokens": 574,
+          "ttft_ms": 72.409636
+        },
+        {
+          "decode_tok_per_s": 34.431651008718426,
+          "delta_kv_tokens": 156,
+          "encode_ms": 34.542009,
+          "eval_ms": 212.418362,
+          "gen_tokens": 11,
+          "images_in_kv": 2,
+          "kv_used_tokens": 730,
+          "ttft_ms": 71.834498
+        },
+        {
+          "decode_tok_per_s": 33.56916623741494,
+          "delta_kv_tokens": 290,
+          "encode_ms": 36.632522,
+          "eval_ms": 354.344001,
+          "gen_tokens": 11,
+          "images_in_kv": 3,
+          "kv_used_tokens": 1020,
+          "ttft_ms": 76.51988
+        }
+      ],
+      "exp3_dehydration": {
+        "strategy_a_dehydrate_on_compaction": {
+          "active_kv_tokens": 1684,
+          "anchor_text": "[Memória Visual #1 — Tela de Auditoria]: CONTR-VIS-8841-992X R$ 450.000,00 STATUS: ONLINE (99.94% UPTIME) VAULT-IMG-7391\n",
+          "anchor_text_tokens": 63,
+          "cold_packed_tokens": 488,
+          "compression_ratio": 4.190476190476191,
+          "cpu_fallback_ubatches": 0,
+          "decode_tok_per_s": 35.578709877146075,
+          "gpu_reduce_ms": 18.983104705810547,
+          "hits": {
+            "contract_id": true,
+            "liability_cap": true,
+            "vault_code": true
+          },
+          "hot_tokens": 1194,
+          "matched": 3,
+          "recall_output": "Código do contrato: CONTR-VIS-8841-992X\nValor: R$ 450.000,00\nCódigo VAULT: VAULT-IMG-7391",
+          "remat_ms": 1866.388644,
+          "total": 3,
+          "ttft_ms": 117.541994,
+          "visual_tokens_discarded": 264
+        },
+        "strategy_b_visual_burst_immediate": {
+          "active_kv_tokens": 1784,
+          "anchor_text_tokens": 142,
+          "cold_packed_tokens": 588,
+          "compression_ratio": 2.7746478873239435,
+          "cpu_fallback_ubatches": 0,
+          "decode_tok_per_s": 34.26072334796289,
+          "gpu_reduce_ms": 9.511294901371002,
+          "hits": {
+            "contract_id": true,
+            "hot_tail_mug": true,
+            "vault_code": true
+          },
+          "hot_tail_intact": true,
+          "hot_tail_recall_output": "You left a **blue ceramic mug** on the wooden railing.",
+          "hot_tokens_after": 1194,
+          "hot_tokens_before": 1194,
+          "matched": 3,
+          "remat_ms": 1941.162712,
+          "total": 3,
+          "ttft_ms": 119.261345,
+          "visual_recall_output": "CONTR-VIS-8841-992X, VAULT-IMG-7391",
+          "visual_tokens_discarded": 394
+        }
+      },
+      "exp4_swa_post_image": {
+        "generated_tokens_match": true,
+        "invariance": "PASS",
+        "max_logit_diff": 0.0,
+        "post_first_token_id": 31761,
+        "post_first_token_logit": 25.783729553222656,
+        "post_output": "PIN-5820-OMEGA",
+        "ref_first_token_id": 31761,
+        "ref_first_token_logit": 25.783729553222656,
+        "ref_output": "PIN-5820-OMEGA",
+        "top8_checksum_match": true
+      },
+      "micro_batch": 512,
+      "mmproj_device": "ROCm1",
+      "mmproj_load_ms": 172.999529,
+      "n_ctx": 8192,
+      "support_audio": true,
+      "support_vision": true
+    }
+  },
+  "hot_tail_capacity_estimate_4096": {
+    "default_cap_280_img_tok": {
+      "ui_1280x720_turn_tokens": 290,
+      "photo_640x488_turn_tokens": 156,
+      "approx_ui_images_before_4096": 13,
+      "approx_photos_before_4096": 24,
+      "note": "With 2048 tokens of live text chat in Hot Tail, ~7 UI screenshots or ~13 photos remain before compaction."
+    },
+    "max_cap_1120_img_tok": {
+      "heavy_screenshot_turn_tokens": 1146,
+      "approx_heavy_images_before_4096": 3,
+      "note": "At full resolution cap (1120), 3 heavy screenshots alone exhaust most of Hot Tail (3,438 tokens)."
+    }
+  },
+  "architecture_recommendation": {
+    "recommended_hybrid_policy": "Dual Strategy (A + B) inside Burst-Aware 4K/2K",
+    "strategy_a_default": "Single casual photo/image (<= 280 img tok) stays literal in Hot Tail while active; on 4K->2K compaction, discard visual embeddings and inject a compact [Memória Visual: ...] text anchor into Stage 1 (--gpu-reduce) -> ColdSpanPool.",
+    "strategy_b_visual_burst": "Heavy OCR screenshots (--image-max-tokens > 280) or multi-image batches (>= 2 images in one turn) trigger immediate structured OCR/summary dehydration into ColdSpanPool (chat/burst partition), dropping visual patches right after the turn so Hot Tail stays clean and fast.",
+    "swa_safety": "Always reset KV cleanly via reset_session_kv() after any multimodal turn (mtmd toggles llama_set_causal_attn(false)->true). Verified bit-exact (max_logit_diff = 0.00000000) on both 26B-A4B and 12B."
+  }
+}

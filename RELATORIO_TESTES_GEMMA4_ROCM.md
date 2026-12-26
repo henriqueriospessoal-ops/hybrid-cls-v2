@@ -345,7 +345,53 @@ Com o Stage 1 v2 corrigido (`m9`), o **Hybrid CLS-v2** torna-se **agnóstico à 
 
 ---
 
-## 11. Índice de Artefatos e Recibos JSON
+## 11. Fase 8 — Visão Multimodal em ROCm (`gfx1200`) & Compressão no `Burst-Aware 4K/2K` (`m10`)
+
+Validamos os dois módulos `mmproj` disponíveis sobre o motor ROCm (`libmtmd.so.1.2.0` + `llama-mtmd-cli` com **`--jinja`** e o binário condicional **`llama-cls-v2-vision-study`**, mantidos intactos `cls_v2_bench.cpp` e `cls_v2_hybrid_sim.cpp`; `llama-cls-v2-test`: **`9/9 PASS`**). Ambos os *vision encoders* rodaram **100% na `ROCm1` (`gfx1200`)** com **`0` crashes** e **`0` fallback para CPU**.
+
+### 11.1 Benchmark de Visão em ROCm (`n_ctx=8192`, `ub=512`)
+
+| Métrica | Gemma 4 26B-A4B (`ROCm0,ROCm1`, `mmproj: ROCm1`) | Gemma 4 12B (`ROCm1`, `mmproj: ROCm1`) |
+| :--- | :---: | :---: |
+| **Projector (`mmproj`)** | `gemma4v` (ViT 27 camadas, `1.137,8 MiB`) | `gemma4uv + gemma4ua` (`167,0 MiB`, **`vision+audio`**) |
+| **VRAM base → total (`+Δ mmproj`)** | `16,07 GiB` → `17,27 GiB` (`+1,20 GiB`)* | `9,43 GiB` → **`9,60 GiB` (`+0,17 GiB`)** |
+| **Load `mmproj`** | `222,3 ms` | **`173,0 ms`** |
+| **`n_img_tokens` (UI `1280×720` / Foto `640×488`)** | `264` / `130` tok *(teto padrão `280`, máx `1.120`)* | `264` / `130` tok *(teto padrão `280`, máx `1.120`)* |
+| **Encode UI / Foto** | `754,7 ms` / `335,7 ms` | **`69,1 ms` / `35,9 ms` (`~10,9×` mais rápido)** |
+| **TTFT UI / Foto** | `2.572,4 ms` / `455,9 ms` | **`881,6 ms` / `247,3 ms`** |
+| **Decode pós-imagem (UI / Foto)** | **`71,6` / `73,6 tok/s`** | `37,5` / `38,4 tok/s` |
+| **OCR UI (`CONTR` / `R$` / `STATUS` / `VAULT`)** | **`4/4` exato** | **`4/4` exato** |
+| **Descrição da Foto** | Correta (NYT, 21 jul 1969, Apollo 11) | Correta (NYT, 21 jul 1969, Apollo 11) |
+
+*\* No 26B-A4B, `+1.227,44 MiB` inclui `1.137,77 MiB` de pesos + `11,00 MiB` de saída + `78,67 MiB` de delta no `compute` non-causal da `ROCm0`.*
+
+### 11.2 Escala na `Hot Tail` (`0 → 3` imagens no KV) e Estratégias A + B
+
+| Imagens no KV | `kv_used` (Δ) | 26B-A4B: TTFT / Decode | 12B: TTFT / Decode |
+| :---: | :---: | :---: | :---: |
+| **`0`** | `284` tok | `43,2 ms` / `63,5 tok/s` | `39,8 ms` / `34,9 tok/s` |
+| **`1` (UI)** | `574` (`+290` tok) | `73,8 ms` / `64,7 tok/s` | `72,4 ms` / `34,2 tok/s` |
+| **`2` (+Foto)** | `730` (`+156` tok) | `77,8 ms` / `62,3 tok/s` | `71,8 ms` / `34,4 tok/s` |
+| **`3` (+UI)** | `1.020` (`+290` tok) | `81,5 ms` / `63,2 tok/s` | `76,5 ms` / `33,6 tok/s` |
+
+- **Capacidade antes de `hot_trigger = 4096`:** ~13 prints UI (`290` tok/turno) ou ~24 fotos (`156` tok/turno) no teto padrão (`280`); em alta resolução (`--image-max-tokens 1120`), **3 prints pesados** já disparam compactação.
+
+| Estratégia Multimodal (`--gpu-reduce`) | Modelo | Visual → Âncora | Compressão | `gpu_r` / `fb` / `remat` | `Hot Tail` | Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **A — Desidratação na compactação (`4K→2K`)** | 26B-A4B | `264 → 63` tok | **`4,19×`** *(~`17,8×` em `1.120`)* | `19,9 ms` / `0` / `892,4 ms` | — | **`3/3`** |
+| **A — Desidratação na compactação (`4K→2K`)** | 12B | `264 → 63` tok | **`4,19×`** *(~`17,8×` em `1.120`)* | `19,0 ms` / `0` / `1.866,4 ms` | — | **`3/3`** |
+| **B — *Visual Burst* imediato (`2` imagens)** | 26B-A4B | `394 → 144` tok | **`2,74×`** | `10,1 ms` / `0` / `958,4 ms` | **`1.194→1.194`** ✅ | **`3/3`** |
+| **B — *Visual Burst* imediato (`2` imagens)** | 12B | `394 → 142` tok | **`2,77×`** | `9,5 ms` / `0` / `1.941,2 ms` | **`1.194→1.194`** ✅ | **`3/3`** |
+
+### 11.3 Invariância SWA Pós-Imagem (`mtmd` non-causal → `reset_session_kv()`)
+- **26B-A4B:** `ref_tok=31761 (25.300034, 08cc9e5b709e718e)` vs `post_tok=31761 (25.300034, 08cc9e5b709e718e)` → **`max_logit_diff = 0.00000000` (`PASS`)**.
+- **12B:** `ref_tok=31761 (25.783730, 430deb2715f1bf0c)` vs `post_tok=31761 (25.783730, 430deb2715f1bf0c)` → **`max_logit_diff = 0.00000000` (`PASS`)**.
+
+**Recomendação arquitetural:** adotar política dupla no `Burst-Aware 4K/2K` — **Rota A** (imagem casual `<= 280` tok literal na `Hot Tail`, desidratando para `[Memória Visual: ...]` na compactação `4K→2K`) + **Rota B** (*Visual Burst* para prints pesados `> 280` tok ou `>= 2` imagens, desidratação imediata ao `ColdSpanPool` mantendo `Hot Tail` intacta), sempre com `reset_session_kv()` após `mtmd`.
+
+---
+
+## 12. Índice de Artefatos e Recibos JSON
 
 ### Overlay C++/HIP (`llamacpp-overlay/`, `MITNC-1.0`)
 - [llamacpp-overlay/README.md](llamacpp-overlay/README.md) — Modo 1 (ingestão até 256K), build Vulkan / ROCm-HIP e créditos
@@ -386,9 +432,13 @@ Com o Stage 1 v2 corrigido (`m9`), o **Hybrid CLS-v2** torna-se **agnóstico à 
 - [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) — 12B `Q4_0` baseline pré-correção (`1× ROCm1`, GPU-reduce `ub=512`, `4/11`, `380,09 s` em 256K, `burst-test` `27,27 s`, `9,43 GiB` VRAM)
 - [m9_salience_fix_12b_and_26b_regression.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m9_salience_fix_12b_and_26b_regression.json) — pós-correção de saliência (`9/9 PASS` testes unitários): **12B `11/11` (`100%`, `+63,6 pp`)** + **26B-A4B `11/11` (`100%`, novo recorde `174,59 s` / `1.501,5 tok/s` em 256K)**
 
+### Visão Multimodal em ROCm (`benchmarks/results/`)
+- [m10_vision_rocm_multimodal_study.json](benchmarks/results/m10_vision_rocm_multimodal_study.json) — `mmproj` 26B-A4B vs 12B em `gfx1200`, escala `Hot Tail` (`0→3` imagens), estratégias A + B de desidratação e invariância SWA pós-imagem (`max_logit_diff = 0.00000000`)
+- [cls_v2_vision_study.cpp](llamacpp-overlay/tools/cls-v2/cls_v2_vision_study.cpp) — harness opcional (`if(TARGET mtmd)`)
+
 ---
 
-## 12. Próximos Passos Recomendados
+## 13. Próximos Passos Recomendados
 
 1. **Eliminar os 313 forwards residuais de 1 token:** ajustar `chunk_size=1023` (ou alinhar o tamanho com `prepend_bos`) para que cada chunk caiba em exatamente `1024` tokens (`ubatches = 315` em `ub=1024` e `630` em `ub=512`).
 2. **Publicar a branch `rocm-gemma4` com o overlay `MITNC-1.0`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).

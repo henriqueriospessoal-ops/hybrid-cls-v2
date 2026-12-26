@@ -95,7 +95,19 @@ Comparativo direto com `--gpu-reduce --micro-batch 512` (`cpu_fallback_ubatches 
 
 > **Conclusão técnica:** o Stage 1 v2 corrigido (`m9`, overhead `< 0,2%`) tornou o algoritmo **agnóstico à calibração de logits** entre arquiteturas densas (48 camadas, 1 GPU) e MoE (30 camadas, 2 GPUs). O **12B denso** viabiliza portabilidade real em **1 única GPU de 12–16 GiB** (`9,43 GiB` no modo persona `4K/2K`, `11/11`), enquanto o **26B-A4B MoE** segue como o par mais veloz e eficiente (**`1.501,5 tok/s`** em 256K — novo recorde, `-34,5%` de KV cache e `~1,8×` no decode).
 
-- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) · [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) · [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) · [m9_salience_fix_12b_and_26b_regression.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m9_salience_fix_12b_and_26b_regression.json).
+#### Visão Multimodal em ROCm (`gfx1200`) & Compressão `Burst-Aware 4K/2K` (`m10`)
+
+Validado com `libmtmd` + `llama-mtmd-cli` (`--jinja`) e `llama-cls-v2-vision-study` (`if(TARGET mtmd)`), **`0` crashes e `0` fallback CPU no encoder**:
+
+| Métrica (`n_ctx=8192`, `ub=512`) | Gemma 4 26B-A4B (`ROCm0,ROCm1`) | Gemma 4 12B (`ROCm1`) |
+| :--- | :---: | :---: |
+| **`mmproj` / VRAM total (`+Δ`)** | ViT 27L `1,14 GiB` · `17,27 GiB` (`+1,20 GiB`) | Unificado `167 MiB` (`vision+audio`) · **`9,60 GiB` (`+0,17 GiB`)** |
+| **Encode UI (`1280×720`) / Foto (`640×488`)** | `754,7 ms` / `335,7 ms` | **`69,1 ms` / `35,9 ms` (`~10,9×` mais rápido)** |
+| **Decode pós-imagem / OCR UI** | **`71,6–73,6 tok/s`** · **`4/4`** | `37,5–38,4 tok/s` · **`4/4`** |
+| **Desidratação A (`4K→2K`) / B (*Visual Burst*)** | `4,19×` (`3/3`) / `2,74×` (`3/3`, `Hot Tail 1.194→1.194`) | `4,19×` (`3/3`) / `2,77×` (`3/3`, `Hot Tail 1.194→1.194`) |
+| **Invariância SWA pós-imagem** | **`max_logit_diff = 0.00000000` (`PASS`)** | **`max_logit_diff = 0.00000000` (`PASS`)** |
+
+- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) · [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) · [m8_12b_q4_0_single_gpu_rocm1.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m8_12b_q4_0_single_gpu_rocm1.json) · [m9_salience_fix_12b_and_26b_regression.json](benchmarks/results/llama_cpp_rdna_boosts_12b/m9_salience_fix_12b_and_26b_regression.json) · [m10_vision_rocm_multimodal_study.json](benchmarks/results/m10_vision_rocm_multimodal_study.json).
 
 ---
 

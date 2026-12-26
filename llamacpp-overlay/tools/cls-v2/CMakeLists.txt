@@ -68,6 +68,13 @@ add_executable(${CLS_V2_HYBRID_SIM} cls_v2_hybrid_sim.cpp)
 target_link_libraries(${CLS_V2_HYBRID_SIM} PRIVATE ${CLS_V2_CORE})
 target_compile_features(${CLS_V2_HYBRID_SIM} PRIVATE cxx_std_17)
 
+if(TARGET mtmd)
+    set(CLS_V2_VISION_STUDY llama-cls-v2-vision-study)
+    add_executable(${CLS_V2_VISION_STUDY} cls_v2_vision_study.cpp)
+    target_link_libraries(${CLS_V2_VISION_STUDY} PRIVATE ${CLS_V2_CORE} mtmd)
+    target_compile_features(${CLS_V2_VISION_STUDY} PRIVATE cxx_std_17)
+endif()
+
 if(LLAMA_TOOLS_INSTALL)
     install(TARGETS ${CLS_V2_BENCH} RUNTIME)
 endif()
