@@ -1,0 +1,2094 @@
+{
+  "backend": "llama.cpp-rdna-rocm-gpu-reduce",
+  "bos_token": 2,
+  "cases": [
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 4096,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 8,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 19,
+      "hippo_tokens": 1337,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 837.83336,
+      "name": "ruler_4096",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 5,
+      "num_logits_rows": 4095,
+      "num_micro_batches": 23,
+      "prefill_ms": 4408.856155,
+      "prefill_tok_per_s": 929.039155735395,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-A24C-6A47-ED1A",
+          "expected": "MK-A24C-6A47-ED1A",
+          "first_token_id": 56423,
+          "first_token_logit": 24.638017654418945,
+          "probe_id": "mk_niah_10",
+          "query_ms": 367.71338,
+          "raw_output": "MK-A24C-6A47-ED1A",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 145.854242,
+          "matched": true,
+          "normalized": "MK-A24C-6A47-ED1A"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-BFDF-A0A0-49F3",
+          "expected": "MK-BFDF-A0A0-49F3",
+          "first_token_id": 56423,
+          "first_token_logit": 24.716066360473633,
+          "probe_id": "mk_niah_50",
+          "query_ms": 281.419229,
+          "raw_output": "MK-BFDF-A0A0-49F3",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.206897,
+          "matched": true,
+          "normalized": "MK-BFDF-A0A0-49F3"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-74B9-8EF6-7A22",
+          "expected": "MK-74B9-8EF6-7A22",
+          "first_token_id": 56423,
+          "first_token_logit": 24.650203704833984,
+          "probe_id": "mk_niah_90",
+          "query_ms": 294.701976,
+          "raw_output": "MK-74B9-8EF6-7A22",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.117519,
+          "matched": true,
+          "normalized": "MK-74B9-8EF6-7A22"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-441A-B52B-44DE",
+          "expected": "VAL-441A-B52B-44DE",
+          "first_token_id": 11110,
+          "first_token_logit": 28.304759979248047,
+          "probe_id": "multihop_3hop",
+          "query_ms": 310.457907,
+          "raw_output": "VAL-441A-B52B-44DE",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 91.437968,
+          "matched": true,
+          "normalized": "VAL-441A-B52B-44DE"
+        }
+      ],
+      "reduce_cpu_ms": 1.192184,
+      "reduce_gpu_ms": 41.08114397525787,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          0,
+          57
+        ],
+        [
+          57,
+          92
+        ],
+        [
+          114,
+          166
+        ],
+        [
+          166,
+          221
+        ],
+        [
+          221,
+          273
+        ],
+        [
+          275,
+          327
+        ],
+        [
+          363,
+          415
+        ],
+        [
+          485,
+          524
+        ],
+        [
+          538,
+          580
+        ],
+        [
+          747,
+          799
+        ],
+        [
+          861,
+          912
+        ],
+        [
+          1047,
+          1067
+        ],
+        [
+          1098,
+          1122
+        ],
+        [
+          1153,
+          1207
+        ],
+        [
+          1879,
+          1928
+        ],
+        [
+          1936,
+          1952
+        ],
+        [
+          1979,
+          2015
+        ],
+        [
+          2387,
+          2423
+        ],
+        [
+          2699,
+          2750
+        ],
+        [
+          2759,
+          2803
+        ],
+        [
+          2817,
+          2850
+        ],
+        [
+          3141,
+          3171
+        ],
+        [
+          3537,
+          3594
+        ],
+        [
+          3599,
+          3616
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 16384,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 18,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 79,
+      "hippo_tokens": 1356,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 834.266445,
+      "name": "ruler_16384",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 20,
+      "num_logits_rows": 16383,
+      "num_micro_batches": 97,
+      "prefill_ms": 14218.956679,
+      "prefill_tok_per_s": 1152.2645697484652,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-39FD-6A47-8C8B",
+          "expected": "MK-39FD-6A47-8C8B",
+          "first_token_id": 56423,
+          "first_token_logit": 25.184890747070312,
+          "probe_id": "mk_niah_10",
+          "query_ms": 374.695152,
+          "raw_output": "MK-39FD-6A47-8C8B",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 153.293349,
+          "matched": true,
+          "normalized": "MK-39FD-6A47-8C8B"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-024E-C030-B89A",
+          "expected": "MK-024E-C030-B89A",
+          "first_token_id": 56423,
+          "first_token_logit": 25.563323974609375,
+          "probe_id": "mk_niah_50",
+          "query_ms": 310.986477,
+          "raw_output": "MK-024E-C030-B89A",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.213159,
+          "matched": true,
+          "normalized": "MK-024E-C030-B89A"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-D8AF-0713-64F8",
+          "expected": "MK-D8AF-0713-64F8",
+          "first_token_id": 56423,
+          "first_token_logit": 25.17428970336914,
+          "probe_id": "mk_niah_90",
+          "query_ms": 294.477481,
+          "raw_output": "MK-D8AF-0713-64F8",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 74.981671,
+          "matched": true,
+          "normalized": "MK-D8AF-0713-64F8"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-680A-422D-45E2",
+          "expected": "VAL-680A-422D-45E2",
+          "first_token_id": 11110,
+          "first_token_logit": 26.449655532836914,
+          "probe_id": "multihop_3hop",
+          "query_ms": 324.596462,
+          "raw_output": "VAL-680A-422D-45E2",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 91.044164,
+          "matched": true,
+          "normalized": "VAL-680A-422D-45E2"
+        }
+      ],
+      "reduce_cpu_ms": 4.039568,
+      "reduce_gpu_ms": 166.0433623790741,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          0,
+          57
+        ],
+        [
+          114,
+          166
+        ],
+        [
+          170,
+          221
+        ],
+        [
+          221,
+          273
+        ],
+        [
+          278,
+          330
+        ],
+        [
+          825,
+          877
+        ],
+        [
+          1639,
+          1695
+        ],
+        [
+          3576,
+          3592
+        ],
+        [
+          3733,
+          3753
+        ],
+        [
+          6942,
+          6983
+        ],
+        [
+          7675,
+          7721
+        ],
+        [
+          7727,
+          7747
+        ],
+        [
+          8155,
+          8205
+        ],
+        [
+          9336,
+          9371
+        ],
+        [
+          10202,
+          10253
+        ],
+        [
+          11043,
+          11087
+        ],
+        [
+          11104,
+          11153
+        ],
+        [
+          11832,
+          11860
+        ],
+        [
+          12733,
+          12785
+        ],
+        [
+          12794,
+          12844
+        ],
+        [
+          13014,
+          13045
+        ],
+        [
+          13562,
+          13578
+        ],
+        [
+          14456,
+          14507
+        ],
+        [
+          14714,
+          14767
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 32768,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 20,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 158,
+      "hippo_tokens": 1336,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 831.470148,
+      "name": "ruler_32768",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_logits_rows": 32767,
+      "num_micro_batches": 196,
+      "prefill_ms": 28522.293921,
+      "prefill_tok_per_s": 1148.8557018155552,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-985D-E31C-918A",
+          "expected": "MK-985D-E31C-918A",
+          "first_token_id": 56423,
+          "first_token_logit": 25.22727394104004,
+          "probe_id": "mk_niah_10",
+          "query_ms": 382.274293,
+          "raw_output": "MK-985D-E31C-918A",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 146.273004,
+          "matched": true,
+          "normalized": "MK-985D-E31C-918A"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-0745-F970-4E28",
+          "expected": "MK-0745-F970-4E28",
+          "first_token_id": 56423,
+          "first_token_logit": 25.232088088989258,
+          "probe_id": "mk_niah_50",
+          "query_ms": 312.036543,
+          "raw_output": "MK-0745-F970-4E28",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.845795,
+          "matched": true,
+          "normalized": "MK-0745-F970-4E28"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-D627-9A65-E09B",
+          "expected": "MK-D627-9A65-E09B",
+          "first_token_id": 56423,
+          "first_token_logit": 24.84136199951172,
+          "probe_id": "mk_niah_90",
+          "query_ms": 308.772561,
+          "raw_output": "MK-D627-9A65-E09B",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.137596,
+          "matched": true,
+          "normalized": "MK-D627-9A65-E09B"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-F132-10DF-3FB4",
+          "expected": "VAL-F132-10DF-3FB4",
+          "first_token_id": 11110,
+          "first_token_logit": 27.354076385498047,
+          "probe_id": "multihop_3hop",
+          "query_ms": 296.127841,
+          "raw_output": "VAL-F132-10DF-3FB4",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 91.251405,
+          "matched": true,
+          "normalized": "VAL-F132-10DF-3FB4"
+        }
+      ],
+      "reduce_cpu_ms": 7.605671,
+      "reduce_gpu_ms": 331.92778873443604,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          0,
+          57
+        ],
+        [
+          114,
+          166
+        ],
+        [
+          170,
+          221
+        ],
+        [
+          221,
+          273
+        ],
+        [
+          278,
+          330
+        ],
+        [
+          825,
+          877
+        ],
+        [
+          1880,
+          1927
+        ],
+        [
+          1935,
+          1984
+        ],
+        [
+          3365,
+          3402
+        ],
+        [
+          4347,
+          4371
+        ],
+        [
+          6023,
+          6051
+        ],
+        [
+          7533,
+          7553
+        ],
+        [
+          14434,
+          14479
+        ],
+        [
+          16495,
+          16545
+        ],
+        [
+          17790,
+          17840
+        ],
+        [
+          20175,
+          20196
+        ],
+        [
+          20286,
+          20336
+        ],
+        [
+          21916,
+          21968
+        ],
+        [
+          23555,
+          23575
+        ],
+        [
+          25245,
+          25293
+        ],
+        [
+          26254,
+          26283
+        ],
+        [
+          27753,
+          27773
+        ],
+        [
+          29703,
+          29752
+        ],
+        [
+          30152,
+          30202
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 65536,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 26,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 315,
+      "hippo_tokens": 1295,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 1675.510394,
+      "name": "ruler_65536",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_logits_rows": 65535,
+      "num_micro_batches": 392,
+      "prefill_ms": 57131.305305,
+      "prefill_tok_per_s": 1147.1118968861445,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-86DA-953B-D6A6",
+          "expected": "MK-86DA-953B-D6A6",
+          "first_token_id": 56423,
+          "first_token_logit": 28.24900245666504,
+          "probe_id": "mk_niah_10",
+          "query_ms": 316.124162,
+          "raw_output": "MK-86DA-953B-D6A6",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 95.855311,
+          "matched": true,
+          "normalized": "MK-86DA-953B-D6A6"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-C4B4-E447-3A1A",
+          "expected": "MK-C4B4-E447-3A1A",
+          "first_token_id": 56423,
+          "first_token_logit": 27.247936248779297,
+          "probe_id": "mk_niah_50",
+          "query_ms": 309.809952,
+          "raw_output": "MK-C4B4-E447-3A1A",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 74.745384,
+          "matched": true,
+          "normalized": "MK-C4B4-E447-3A1A"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-1737-6C8B-0DDC",
+          "expected": "MK-1737-6C8B-0DDC",
+          "first_token_id": 56423,
+          "first_token_logit": 27.862634658813477,
+          "probe_id": "mk_niah_90",
+          "query_ms": 293.836508,
+          "raw_output": "MK-1737-6C8B-0DDC",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 74.355797,
+          "matched": true,
+          "normalized": "MK-1737-6C8B-0DDC"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-DD08-882B-5018",
+          "expected": "VAL-DD08-882B-5018",
+          "first_token_id": 11110,
+          "first_token_logit": 26.442256927490234,
+          "probe_id": "multihop_3hop",
+          "query_ms": 310.412432,
+          "raw_output": "VAL-DD08-882B-5018",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 91.207533,
+          "matched": true,
+          "normalized": "VAL-DD08-882B-5018"
+        }
+      ],
+      "reduce_cpu_ms": 14.761743,
+      "reduce_gpu_ms": 661.0740793347359,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          4,
+          57
+        ],
+        [
+          114,
+          166
+        ],
+        [
+          170,
+          221
+        ],
+        [
+          221,
+          273
+        ],
+        [
+          278,
+          330
+        ],
+        [
+          1880,
+          1927
+        ],
+        [
+          6820,
+          6856
+        ],
+        [
+          21861,
+          21913
+        ],
+        [
+          21918,
+          21943
+        ],
+        [
+          23559,
+          23608
+        ],
+        [
+          23613,
+          23633
+        ],
+        [
+          32681,
+          32730
+        ],
+        [
+          32738,
+          32786
+        ],
+        [
+          33224,
+          33274
+        ],
+        [
+          39415,
+          39440
+        ],
+        [
+          41807,
+          41857
+        ],
+        [
+          41864,
+          41914
+        ],
+        [
+          43551,
+          43601
+        ],
+        [
+          47665,
+          47688
+        ],
+        [
+          51040,
+          51064
+        ],
+        [
+          52730,
+          52760
+        ],
+        [
+          52770,
+          52784
+        ],
+        [
+          59791,
+          59838
+        ],
+        [
+          62715,
+          62730
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 131072,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 35,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 630,
+      "hippo_tokens": 1218,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 674.408724,
+      "name": "ruler_131072",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 158,
+      "num_logits_rows": 131071,
+      "num_micro_batches": 786,
+      "prefill_ms": 115849.496115,
+      "prefill_tok_per_s": 1131.3989649975613,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-10A8-066D-F403",
+          "expected": "MK-8822-C797-6B12",
+          "first_token_id": 56423,
+          "first_token_logit": 26.316499710083008,
+          "probe_id": "mk_niah_10",
+          "query_ms": 447.995775,
+          "raw_output": "MK-10A8-066D-F403",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 217.427178,
+          "matched": false,
+          "normalized": "MK-10A8-066D-F403"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-10A8-066D-F403",
+          "expected": "MK-10A8-066D-F403",
+          "first_token_id": 56423,
+          "first_token_logit": 28.06768035888672,
+          "probe_id": "mk_niah_50",
+          "query_ms": 305.315895,
+          "raw_output": "MK-10A8-066D-F403",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.196487,
+          "matched": true,
+          "normalized": "MK-10A8-066D-F403"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-6EF7-6B63-0F8B",
+          "expected": "MK-6EF7-6B63-0F8B",
+          "first_token_id": 56423,
+          "first_token_logit": 27.7850399017334,
+          "probe_id": "mk_niah_90",
+          "query_ms": 290.35749,
+          "raw_output": "MK-6EF7-6B63-0F8B",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 74.862726,
+          "matched": true,
+          "normalized": "MK-6EF7-6B63-0F8B"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-86F2-0DDD-5D26",
+          "expected": "VAL-86F2-0DDD-5D26",
+          "first_token_id": 11110,
+          "first_token_logit": 27.322723388671875,
+          "probe_id": "multihop_3hop",
+          "query_ms": 300.720746,
+          "raw_output": "VAL-86F2-0DDD-5D26",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 95.190634,
+          "matched": true,
+          "normalized": "VAL-86F2-0DDD-5D26"
+        }
+      ],
+      "reduce_cpu_ms": 30.328197,
+      "reduce_gpu_ms": 1321.8432858586311,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          4,
+          57
+        ],
+        [
+          114,
+          166
+        ],
+        [
+          170,
+          221
+        ],
+        [
+          278,
+          330
+        ],
+        [
+          825,
+          877
+        ],
+        [
+          11059,
+          11075
+        ],
+        [
+          14466,
+          14487
+        ],
+        [
+          16829,
+          16857
+        ],
+        [
+          30517,
+          30537
+        ],
+        [
+          36063,
+          36112
+        ],
+        [
+          46883,
+          46928
+        ],
+        [
+          62594,
+          62646
+        ],
+        [
+          66873,
+          66923
+        ],
+        [
+          68478,
+          68501
+        ],
+        [
+          76736,
+          76757
+        ],
+        [
+          78454,
+          78475
+        ],
+        [
+          84322,
+          84355
+        ],
+        [
+          100140,
+          100165
+        ],
+        [
+          105994,
+          106014
+        ],
+        [
+          106561,
+          106590
+        ],
+        [
+          112553,
+          112579
+        ],
+        [
+          114224,
+          114270
+        ],
+        [
+          120675,
+          120726
+        ],
+        [
+          126689,
+          126740
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 262144,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 36,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 1260,
+      "hippo_tokens": 1311,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 846.047402,
+      "name": "ruler_262144",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 315,
+      "num_logits_rows": 262143,
+      "num_micro_batches": 1573,
+      "prefill_ms": 233070.471227,
+      "prefill_tok_per_s": 1124.741365218607,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-3775-7648-81C8",
+          "expected": "MK-3775-7648-81C8",
+          "first_token_id": 56423,
+          "first_token_logit": 27.82864761352539,
+          "probe_id": "mk_niah_10",
+          "query_ms": 360.315933,
+          "raw_output": "MK-3775-7648-81C8",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 125.034836,
+          "matched": true,
+          "normalized": "MK-3775-7648-81C8"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-2156-FA66-2531",
+          "expected": "MK-2156-FA66-2531",
+          "first_token_id": 56423,
+          "first_token_logit": 27.547916412353516,
+          "probe_id": "mk_niah_50",
+          "query_ms": 296.342867,
+          "raw_output": "MK-2156-FA66-2531",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.84719,
+          "matched": true,
+          "normalized": "MK-2156-FA66-2531"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-E555-B670-2F02",
+          "expected": "MK-E555-B670-2F02",
+          "first_token_id": 56423,
+          "first_token_logit": 27.41204071044922,
+          "probe_id": "mk_niah_90",
+          "query_ms": 309.455122,
+          "raw_output": "MK-E555-B670-2F02",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 76.116729,
+          "matched": true,
+          "normalized": "MK-E555-B670-2F02"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-EB82-137A-EBC3",
+          "expected": "VAL-EB82-137A-EBC3",
+          "first_token_id": 11110,
+          "first_token_logit": 26.82582664489746,
+          "probe_id": "multihop_3hop",
+          "query_ms": 298.083038,
+          "raw_output": "VAL-EB82-137A-EBC3",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 93.837591,
+          "matched": true,
+          "normalized": "VAL-EB82-137A-EBC3"
+        }
+      ],
+      "reduce_cpu_ms": 62.876602,
+      "reduce_gpu_ms": 2641.1960123181343,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          4,
+          57
+        ],
+        [
+          170,
+          221
+        ],
+        [
+          278,
+          330
+        ],
+        [
+          825,
+          877
+        ],
+        [
+          11059,
+          11075
+        ],
+        [
+          14373,
+          14425
+        ],
+        [
+          25249,
+          25297
+        ],
+        [
+          26887,
+          26936
+        ],
+        [
+          26941,
+          26961
+        ],
+        [
+          27719,
+          27756
+        ],
+        [
+          36045,
+          36095
+        ],
+        [
+          49284,
+          49330
+        ],
+        [
+          58446,
+          58495
+        ],
+        [
+          91836,
+          91855
+        ],
+        [
+          134927,
+          134976
+        ],
+        [
+          157573,
+          157621
+        ],
+        [
+          185795,
+          185824
+        ],
+        [
+          194051,
+          194076
+        ],
+        [
+          196578,
+          196629
+        ],
+        [
+          214289,
+          214318
+        ],
+        [
+          217478,
+          217527
+        ],
+        [
+          242624,
+          242673
+        ],
+        [
+          259821,
+          259846
+        ],
+        [
+          261487,
+          261519
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 16384,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 18,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 79,
+      "hippo_tokens": 1327,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 848.532021,
+      "name": "pt_intrinsic_16k",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 20,
+      "num_logits_rows": 16383,
+      "num_micro_batches": 97,
+      "prefill_ms": 14461.968609,
+      "prefill_tok_per_s": 1132.902472890439,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "CONTR-BR-8841-992X",
+          "expected": "CONTR-BR-8841-992X",
+          "first_token_id": 6359,
+          "first_token_logit": 24.701244354248047,
+          "probe_id": "pt_contract_id",
+          "query_ms": 350.497215,
+          "raw_output": "CONTR-BR-8841-992X",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 143.984791,
+          "matched": true,
+          "normalized": "CONTR-BR-8841-992X"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "450.000,00",
+          "expected": "450000",
+          "first_token_id": 236812,
+          "first_token_logit": 27.230953216552734,
+          "probe_id": "pt_liability_cap",
+          "query_ms": 231.285801,
+          "raw_output": "450.000,00",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 83.298972,
+          "matched": true,
+          "normalized": "450.000,00"
+        },
+        {
+          "answer_type": "number",
+          "cleaned_output": "180",
+          "expected": "180",
+          "first_token_id": 236770,
+          "first_token_logit": 27.366615295410156,
+          "probe_id": "pt_log_retention_days",
+          "query_ms": 128.642298,
+          "raw_output": "180",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 82.263373,
+          "matched": true,
+          "normalized": "180"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "não",
+          "expected": "não",
+          "first_token_id": 120035,
+          "first_token_logit": 26.684982299804688,
+          "probe_id": "pt_subcontract_prohibition",
+          "query_ms": 97.344202,
+          "raw_output": "não",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 79.935031,
+          "matched": true,
+          "normalized": "não"
+        }
+      ],
+      "reduce_cpu_ms": 3.797842,
+      "reduce_gpu_ms": 164.84690487384796,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          4,
+          50
+        ],
+        [
+          145,
+          185
+        ],
+        [
+          190,
+          234
+        ],
+        [
+          1029,
+          1072
+        ],
+        [
+          1643,
+          1695
+        ],
+        [
+          1850,
+          1880
+        ],
+        [
+          2685,
+          2729
+        ],
+        [
+          4327,
+          4374
+        ],
+        [
+          5807,
+          5869
+        ],
+        [
+          5869,
+          5896
+        ],
+        [
+          6028,
+          6061
+        ],
+        [
+          6846,
+          6875
+        ],
+        [
+          6875,
+          6920
+        ],
+        [
+          7693,
+          7739
+        ],
+        [
+          8515,
+          8555
+        ],
+        [
+          10093,
+          10143
+        ],
+        [
+          10195,
+          10239
+        ],
+        [
+          10254,
+          10285
+        ],
+        [
+          11005,
+          11052
+        ],
+        [
+          11698,
+          11725
+        ],
+        [
+          11829,
+          11871
+        ],
+        [
+          12700,
+          12732
+        ],
+        [
+          14365,
+          14423
+        ],
+        [
+          16004,
+          16041
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 12451,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 0,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 60,
+      "hippo_tokens": 0,
+      "hippocampus_prefill_calls": 0,
+      "is_calibrated": true,
+      "materialize_ms": 0.476602,
+      "name": "l4_pure_noise",
+      "noise_shed_ratio": 1.0,
+      "num_chunks": 15,
+      "num_logits_rows": 12450,
+      "num_micro_batches": 60,
+      "prefill_ms": 10448.821073,
+      "prefill_tok_per_s": 1191.6176871066993,
+      "probes": [],
+      "reduce_cpu_ms": 0.760899,
+      "reduce_gpu_ms": 126.97964456677437,
+      "retained_spans": 0,
+      "selected_spans": [],
+      "spill_status": "NOISE_SHED"
+    },
+    {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 2680,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 4,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 12,
+      "hippo_tokens": 843,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 499.087837,
+      "name": "l4_clean_code",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 3,
+      "num_logits_rows": 2679,
+      "num_micro_batches": 12,
+      "prefill_ms": 2153.516493,
+      "prefill_tok_per_s": 1244.4761898556771,
+      "probes": [],
+      "reduce_cpu_ms": 0.576239,
+      "reduce_gpu_ms": 27.20948988199234,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          0,
+          62
+        ],
+        [
+          77,
+          105
+        ],
+        [
+          129,
+          156
+        ],
+        [
+          393,
+          406
+        ],
+        [
+          528,
+          548
+        ],
+        [
+          573,
+          585
+        ],
+        [
+          603,
+          621
+        ],
+        [
+          646,
+          660
+        ],
+        [
+          710,
+          720
+        ],
+        [
+          749,
+          765
+        ],
+        [
+          783,
+          795
+        ],
+        [
+          1278,
+          1305
+        ],
+        [
+          1414,
+          1440
+        ],
+        [
+          1510,
+          1530
+        ],
+        [
+          1593,
+          1620
+        ],
+        [
+          1693,
+          1710
+        ],
+        [
+          1755,
+          1763
+        ],
+        [
+          1767,
+          1799
+        ],
+        [
+          1878,
+          1914
+        ],
+        [
+          2070,
+          2082
+        ],
+        [
+          2098,
+          2123
+        ],
+        [
+          2195,
+          2213
+        ],
+        [
+          2217,
+          2230
+        ],
+        [
+          2329,
+          2348
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    }
+  ],
+  "devices": "ROCm0,ROCm1",
+  "gpu_reduce": true,
+  "vocab_size": 262144,
+  "micro_batch": 256,
+  "chunk_size": 1024,
+  "rdna_boosts_release": "v20-9c6a37dab-r643",
+  "rdna_boosts_tip": "13c40ae26",
+  "graded_summary": {
+    "matched": 27,
+    "total_probes": 28,
+    "accuracy": 0.964286,
+    "all_cpu_fallback_zero": true
+  },
+  "parity_test": {
+    "tokens": 1024,
+    "rows": 1023,
+    "gpu_ubatches": 4,
+    "cpu_fallback_ubatches": 0,
+    "tolerance": 1e-05,
+    "passed": true,
+    "mismatch_rows": 0,
+    "overall_max_abs_diff": 9.53674316e-07,
+    "max_abs_diff_by_field": {
+      "surprisal_bits": 9.53674316e-07,
+      "entropy_bits": 9.53674316e-07,
+      "top2_mass": 5.96046448e-08,
+      "topk_mass": 5.96046448e-08,
+      "bimodal_fork": 1.1920929e-07,
+      "oligomodal_fork": 1.1920929e-07,
+      "raw_fork_score": 1.1920929e-07,
+      "raw_violation_ratio": 3.57627869e-07
+    },
+    "timing_ms": {
+      "cpu_total_ms": 1347.5,
+      "cpu_reduce_ms": 121.8,
+      "gpu_total_ms": 731.4,
+      "gpu_kernel_plus_d2h_ms": 10.14
+    },
+    "note": "insert_top8/merge_top8 rewritten with pure scalar registers (t0..t7) to avoid AMDGPU LLVM-21 dynamic-array miscompile on gfx1200."
+  },
+  "swa_smoke": {
+    "invariance": "PASS",
+    "max_logit_diff": 0.0,
+    "top8_hash": "e594a400027894d3",
+    "alpha_hit": true,
+    "beta_hit": true,
+    "hippocampus_prefill_calls": 1,
+    "cpu_fallback_ubatches": 0,
+    "reduce_gpu_ms": 12.37,
+    "reduce_cpu_ms": 0.41,
+    "queries_ms": [
+      1655.7,
+      239.1,
+      238.2,
+      237.6,
+      237.9
+    ],
+    "beta_query_ms": 255.4
+  },
+  "ab_micro_batch_512": {
+    "micro_batch": 512,
+    "chunk_size": 1024,
+    "matched": 4,
+    "total_probes": 4,
+    "case": {
+      "bloom_fill_ratio": 0.0,
+      "context_tokens": 262144,
+      "cpu_fallback_ubatches": 0,
+      "evicted_candidates": 38,
+      "evicted_symbols_tracked": 0,
+      "gpu_reduce_ubatches": 630,
+      "hippo_tokens": 1312,
+      "hippocampus_prefill_calls": 1,
+      "is_calibrated": true,
+      "materialize_ms": 510.131751,
+      "name": "ruler_262144",
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 315,
+      "num_logits_rows": 262143,
+      "num_micro_batches": 943,
+      "prefill_ms": 176289.194825,
+      "prefill_tok_per_s": 1487.0111594770567,
+      "probes": [
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-3775-7648-81C8",
+          "expected": "MK-3775-7648-81C8",
+          "first_token_id": 56423,
+          "first_token_logit": 27.514848709106445,
+          "probe_id": "mk_niah_10",
+          "query_ms": 487.920489,
+          "raw_output": "MK-3775-7648-81C8",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 252.675851,
+          "matched": true,
+          "normalized": "MK-3775-7648-81C8"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-2156-FA66-2531",
+          "expected": "MK-2156-FA66-2531",
+          "first_token_id": 56423,
+          "first_token_logit": 26.76992416381836,
+          "probe_id": "mk_niah_50",
+          "query_ms": 296.224684,
+          "raw_output": "MK-2156-FA66-2531",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 76.266594,
+          "matched": true,
+          "normalized": "MK-2156-FA66-2531"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "MK-E555-B670-2F02",
+          "expected": "MK-E555-B670-2F02",
+          "first_token_id": 56423,
+          "first_token_logit": 26.88318634033203,
+          "probe_id": "mk_niah_90",
+          "query_ms": 308.368799,
+          "raw_output": "MK-E555-B670-2F02",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 75.707376,
+          "matched": true,
+          "normalized": "MK-E555-B670-2F02"
+        },
+        {
+          "answer_type": "exact_id",
+          "cleaned_output": "VAL-EB82-137A-EBC3",
+          "expected": "VAL-EB82-137A-EBC3",
+          "first_token_id": 11110,
+          "first_token_logit": 28.033445358276367,
+          "probe_id": "multihop_3hop",
+          "query_ms": 297.251886,
+          "raw_output": "VAL-EB82-137A-EBC3",
+          "should_escalate": false,
+          "spill_status": "WITHIN_CAPACITY",
+          "ttft_ms": 92.431943,
+          "matched": true,
+          "normalized": "VAL-EB82-137A-EBC3"
+        }
+      ],
+      "reduce_cpu_ms": 65.594342,
+      "reduce_gpu_ms": 2434.811696767807,
+      "retained_spans": 24,
+      "selected_spans": [
+        [
+          5,
+          57
+        ],
+        [
+          221,
+          273
+        ],
+        [
+          282,
+          329
+        ],
+        [
+          827,
+          878
+        ],
+        [
+          14373,
+          14425
+        ],
+        [
+          16121,
+          16145
+        ],
+        [
+          25249,
+          25271
+        ],
+        [
+          26886,
+          26936
+        ],
+        [
+          27719,
+          27756
+        ],
+        [
+          57701,
+          57751
+        ],
+        [
+          58449,
+          58498
+        ],
+        [
+          66041,
+          66059
+        ],
+        [
+          91781,
+          91830
+        ],
+        [
+          91836,
+          91855
+        ],
+        [
+          134927,
+          134976
+        ],
+        [
+          150005,
+          150037
+        ],
+        [
+          158317,
+          158368
+        ],
+        [
+          178237,
+          178269
+        ],
+        [
+          181613,
+          181663
+        ],
+        [
+          181672,
+          181720
+        ],
+        [
+          214289,
+          214318
+        ],
+        [
+          217478,
+          217501
+        ],
+        [
+          242624,
+          242673
+        ],
+        [
+          261487,
+          261533
+        ]
+      ],
+      "spill_status": "WITHIN_CAPACITY"
+    },
+    "compute_buffer_mib": {
+      "ROCm0": 175.98,
+      "ROCm1": 593.74,
+      "ROCm_Host": 60.77
+    }
+  },
+  "compute_buffer_mib_ub256": {
+    "ROCm0": 88.06,
+    "ROCm1": 296.95,
+    "ROCm_Host": 30.45
+  },
+  "gpu_split": {
+    "ROCm0": {
+      "pci_bus": "0000:06:00.0",
+      "pcie": "3.0 x1",
+      "layers": "0-15",
+      "weights_mib": 7023.06
+    },
+    "ROCm1": {
+      "pci_bus": "0000:0b:00.0",
+      "pcie": "4.0 x16",
+      "layers": "16-29 + output(30)",
+      "weights_mib": 6902.86
+    }
+  },
+  "ab_micro_batch_1024": {
+    "micro_batch": 1024,
+    "chunk_size": 1024,
+    "ruler_262144": {
+      "matched": 4,
+      "total_probes": 4,
+      "case": {
+        "bloom_fill_ratio": 0.0,
+        "context_tokens": 262144,
+        "cpu_fallback_ubatches": 0,
+        "evicted_candidates": 38,
+        "evicted_symbols_tracked": 0,
+        "gpu_reduce_ubatches": 315,
+        "hippo_tokens": 1312,
+        "hippocampus_prefill_calls": 1,
+        "is_calibrated": true,
+        "materialize_ms": 736.329368,
+        "name": "ruler_262144",
+        "noise_shed_ratio": 0.0,
+        "num_chunks": 315,
+        "num_logits_rows": 262143,
+        "num_micro_batches": 628,
+        "prefill_ms": 213930.810716,
+        "prefill_tok_per_s": 1225.3681417961088,
+        "probes": [
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "MK-3775-7648-81C8",
+            "expected": "MK-3775-7648-81C8",
+            "first_token_id": 56423,
+            "first_token_logit": 27.514848709106445,
+            "probe_id": "mk_niah_10",
+            "query_ms": 389.102967,
+            "raw_output": "MK-3775-7648-81C8",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 153.758113,
+            "matched": true,
+            "normalized": "MK-3775-7648-81C8"
+          },
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "MK-2156-FA66-2531",
+            "expected": "MK-2156-FA66-2531",
+            "first_token_id": 56423,
+            "first_token_logit": 26.76992416381836,
+            "probe_id": "mk_niah_50",
+            "query_ms": 297.449558,
+            "raw_output": "MK-2156-FA66-2531",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 76.34473,
+            "matched": true,
+            "normalized": "MK-2156-FA66-2531"
+          },
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "MK-E555-B670-2F02",
+            "expected": "MK-E555-B670-2F02",
+            "first_token_id": 56423,
+            "first_token_logit": 26.88318634033203,
+            "probe_id": "mk_niah_90",
+            "query_ms": 308.747362,
+            "raw_output": "MK-E555-B670-2F02",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 75.589763,
+            "matched": true,
+            "normalized": "MK-E555-B670-2F02"
+          },
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "VAL-EB82-137A-EBC3",
+            "expected": "VAL-EB82-137A-EBC3",
+            "first_token_id": 11110,
+            "first_token_logit": 28.033445358276367,
+            "probe_id": "multihop_3hop",
+            "query_ms": 298.494655,
+            "raw_output": "VAL-EB82-137A-EBC3",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 93.861133,
+            "matched": true,
+            "normalized": "VAL-EB82-137A-EBC3"
+          }
+        ],
+        "reduce_cpu_ms": 66.039825,
+        "reduce_gpu_ms": 2336.0014152526855,
+        "retained_spans": 24,
+        "selected_spans": [
+          [
+            5,
+            57
+          ],
+          [
+            221,
+            273
+          ],
+          [
+            282,
+            329
+          ],
+          [
+            827,
+            878
+          ],
+          [
+            14373,
+            14425
+          ],
+          [
+            16121,
+            16145
+          ],
+          [
+            25249,
+            25271
+          ],
+          [
+            26886,
+            26936
+          ],
+          [
+            27719,
+            27756
+          ],
+          [
+            57701,
+            57751
+          ],
+          [
+            58449,
+            58498
+          ],
+          [
+            66041,
+            66059
+          ],
+          [
+            91781,
+            91830
+          ],
+          [
+            91836,
+            91855
+          ],
+          [
+            134927,
+            134976
+          ],
+          [
+            150005,
+            150037
+          ],
+          [
+            158317,
+            158368
+          ],
+          [
+            178237,
+            178269
+          ],
+          [
+            181613,
+            181663
+          ],
+          [
+            181672,
+            181720
+          ],
+          [
+            214289,
+            214318
+          ],
+          [
+            217478,
+            217501
+          ],
+          [
+            242624,
+            242673
+          ],
+          [
+            261487,
+            261533
+          ]
+        ],
+        "spill_status": "WITHIN_CAPACITY"
+      }
+    },
+    "pt_intrinsic_16k": {
+      "matched": 3,
+      "total_probes": 4,
+      "case": {
+        "bloom_fill_ratio": 0.0,
+        "context_tokens": 16384,
+        "cpu_fallback_ubatches": 0,
+        "evicted_candidates": 18,
+        "evicted_symbols_tracked": 0,
+        "gpu_reduce_ubatches": 20,
+        "hippo_tokens": 1335,
+        "hippocampus_prefill_calls": 1,
+        "is_calibrated": true,
+        "materialize_ms": 632.999702,
+        "name": "pt_intrinsic_16k",
+        "noise_shed_ratio": 0.0,
+        "num_chunks": 20,
+        "num_logits_rows": 16383,
+        "num_micro_batches": 38,
+        "prefill_ms": 14532.414443,
+        "prefill_tok_per_s": 1127.4107316621344,
+        "probes": [
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "CONTR-BR-8841-992X",
+            "expected": "CONTR-BR-8841-992X",
+            "first_token_id": 6359,
+            "first_token_logit": 24.799724578857422,
+            "probe_id": "pt_contract_id",
+            "query_ms": 466.608312,
+            "raw_output": "CONTR-BR-8841-992X",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 260.816278,
+            "matched": true,
+            "normalized": "CONTR-BR-8841-992X"
+          },
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "0",
+            "expected": "450000",
+            "first_token_id": 236771,
+            "first_token_logit": 24.62406349182129,
+            "probe_id": "pt_liability_cap",
+            "query_ms": 101.019338,
+            "raw_output": "0",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 83.155329,
+            "matched": false,
+            "normalized": "0"
+          },
+          {
+            "answer_type": "number",
+            "cleaned_output": "180",
+            "expected": "180",
+            "first_token_id": 236770,
+            "first_token_logit": 27.475568771362305,
+            "probe_id": "pt_log_retention_days",
+            "query_ms": 127.800839,
+            "raw_output": "180",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 82.083953,
+            "matched": true,
+            "normalized": "180"
+          },
+          {
+            "answer_type": "exact_id",
+            "cleaned_output": "não",
+            "expected": "não",
+            "first_token_id": 120035,
+            "first_token_logit": 26.512371063232422,
+            "probe_id": "pt_subcontract_prohibition",
+            "query_ms": 97.189796,
+            "raw_output": "não",
+            "should_escalate": false,
+            "spill_status": "WITHIN_CAPACITY",
+            "ttft_ms": 79.735702,
+            "matched": true,
+            "normalized": "não"
+          }
+        ],
+        "reduce_cpu_ms": 3.734412,
+        "reduce_gpu_ms": 146.54512739181519,
+        "retained_spans": 24,
+        "selected_spans": [
+          [
+            4,
+            50
+          ],
+          [
+            50,
+            95
+          ],
+          [
+            145,
+            185
+          ],
+          [
+            190,
+            234
+          ],
+          [
+            1643,
+            1695
+          ],
+          [
+            1853,
+            1880
+          ],
+          [
+            2685,
+            2729
+          ],
+          [
+            4339,
+            4374
+          ],
+          [
+            5852,
+            5884
+          ],
+          [
+            6028,
+            6061
+          ],
+          [
+            6829,
+            6875
+          ],
+          [
+            6875,
+            6920
+          ],
+          [
+            7693,
+            7739
+          ],
+          [
+            8516,
+            8555
+          ],
+          [
+            9379,
+            9407
+          ],
+          [
+            10093,
+            10143
+          ],
+          [
+            10195,
+            10239
+          ],
+          [
+            10254,
+            10285
+          ],
+          [
+            11005,
+            11052
+          ],
+          [
+            11829,
+            11871
+          ],
+          [
+            11926,
+            11987
+          ],
+          [
+            12700,
+            12732
+          ],
+          [
+            14365,
+            14423
+          ],
+          [
+            16004,
+            16041
+          ]
+        ],
+        "spill_status": "WITHIN_CAPACITY"
+      }
+    },
+    "compute_buffer_mib": {
+      "ROCm0": 351.83,
+      "ROCm1": 1187.31,
+      "ROCm_Host": 121.42
+    },
+    "vram_total_mib": {
+      "ROCm0": 7854.89,
+      "ROCm1": 8490.17
+    },
+    "note": "With prepend_bos=true on chunks c_start>0, total_in=1025 caused 1 extra trailing 1-token forward per chunk (chunks=315, gpu_ubatches=315, ubatches=628; same root cause in ub=512: ubatches=943=315*3-2). Using chunk_size=1023 or micro_batch=1025 would eliminate those 313 wasted forwards."
+  }
+}

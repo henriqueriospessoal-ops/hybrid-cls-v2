@@ -3,7 +3,8 @@
 Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) (`v0.5.0`, licença [`MITNC-1.0`](LICENSE) preservada integralmente) para **GPUs AMD ROCm (`gfx1200`)** e modelos **Gemma 4** (denso **E4B-it BF16** e MoE **26B-A4B-it QAT `Q4_0`**).
 
 > 📄 **Relatório completo em português:** [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md)
-> 📊 **Recibos JSON verificados:** [benchmarks/results/gemma4_e4b_rocm/](benchmarks/results/gemma4_e4b_rocm/) · [benchmarks/results/gemma4_26b_a4b_rocm/](benchmarks/results/gemma4_26b_a4b_rocm/)
+> 🧩 **Overlay C++/HIP (`llama.cpp` & `rdna-boosts`, `MITNC-1.0`):** [llamacpp-overlay/README.md](llamacpp-overlay/README.md)
+> 📊 **Recibos JSON verificados:** [gemma4_e4b_rocm/](benchmarks/results/gemma4_e4b_rocm/) · [gemma4_26b_a4b_rocm/](benchmarks/results/gemma4_26b_a4b_rocm/) · [llama_cpp_vulkan_e4b/](benchmarks/results/llama_cpp_vulkan_e4b/) · [llama_cpp_vulkan_26b_a4b/](benchmarks/results/llama_cpp_vulkan_26b_a4b/) · [llama_cpp_rdna_boosts_26b_a4b/](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/)
 
 ---
 
@@ -44,12 +45,24 @@ Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](h
 
 *\* Suite D do E4B medida no baseline `parity_5suite_4k_32k.json` (`10` queries, `ttt=1`).*
 
-### Port Nativo Forward-Only (`llama.cpp` + Vulkan `gfx1200`)
+### Port Nativo Forward-Only (`llamacpp-overlay/` — Vulkan & ROCm/HIP `gfx1200`)
 
-Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n` — **`44/44 = 100%`** combinando E4B e 26B-A4B, **`0`** alterações em `src/` ou `ggml/`):
+Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n`), o overlay [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MITNC-1.0`, **0 alterações em `ggml/`**) foi validado tanto no [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) (Vulkan, sem patch) quanto no [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (ROCm/HIP `gfx1200`, com kernel HIP de redução de logits na GPU):
+
 - **Gemma 4 E4B-it `Q4_0` (`Vulkan0`):** **`16/16` (100%)** (`RULER 16k–64k` + `PT 16k`), **`1.275–1.348 tok/s`** (`~1,33×` vs PyTorch BF16), `mat ~229 ms`, SWA `max_logit_diff = 0.00000000`.
-- **Gemma 4 26B-A4B `Q4_0` (`Vulkan1,Vulkan0`, `output.weight` em `Vulkan0` x16):** **`28/28` (100%)** (`RULER 4k → 262.144` + `PT 16k`), **`262.144` tokens em `4m 35s` (`274,92 s`, `953,5 tok/s` — `3,45×` mais rápido que PyTorch!)**, `mat ~413 ms` (**`8,4×`**), `query ~310–389 ms` (**`~5,5×`**), **`~14,83 GiB` VRAM total** (`-5,74 GiB` vs PyTorch).
-- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json).
+- **Gemma 4 26B-A4B `Q4_0` — comparativo em `262.144` tokens (256K):**
+
+| Runtime / Configuração | Prefill 256K | Throughput | VRAM total | Redução | `mat` / query | Acurácia |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| PyTorch ROCm `Q4_0` | `947,20 s` (`15m 47s`) | `276,8 tok/s` | `~20,57 GiB` | — | `~3,46 s` / `~1.957 ms` | `27/28` (`4/4` em 256K) |
+| `llama.cpp` Vulkan (`ub=256`) | `274,92 s` (`4m 35s`) | `953,5 tok/s` | `~14,83 GiB` | `30,71 s` CPU | `413 ms` / `310–389 ms` | **`28/28` (100%)** |
+| `rdna-boosts` ROCm CPU-red (`ub=256`) | `271,40 s` (`4m 31s`) | `965,9 tok/s` | `~14,83 GiB` | `30,71 s` CPU | `845 ms` / `290–311 ms` | `27/28` (`4/4` em 256K) |
+| `rdna-boosts` ROCm GPU-red (`ub=256`) | `233,07 s` (`3m 53s`) | `1.124,7 tok/s` | `~14,83 GiB` | **`2,64 s` GPU** + `0,06 s` CPU | `846 ms` / `296–310 ms` | `27/28` (`4/4` em 256K) |
+| **`rdna-boosts` ROCm GPU-red (`ub=512`, destaque)** | **`176,29 s` (`2m 56s`)** | **`1.487,0 tok/s` (`5,37×`)** | **`~15,21 GiB`** | **`2,43 s` GPU** + `0,07 s` CPU | **`510,1 ms`** / **`296–308 ms`** | **`4/4` (100% em 256K)** |
+
+> **Nota (`ub=1024` A/B):** `ruler_262144` fechou em **`213,93 s`** (`1.225,4 tok/s`, `4/4`, mas `3/4` em `pt_intrinsic_16k`) porque o `<bos>` prepend nos chunks `c_start > 0` transforma `1024` tokens em **`1025`**, disparando `313` forwards extras de 1 token sem saída (`ubatches=628` em `ub=1024` e `943` em `ub=512`). Por isso, **`--micro-batch 512`** é o padrão recomendado.
+
+- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json).
 
 ---
 

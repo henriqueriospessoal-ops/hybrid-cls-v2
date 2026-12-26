@@ -1,0 +1,105 @@
+# Hybrid CLS-v2 — `llama.cpp` Overlay (C++17 / HIP)
+
+> **Licença:** Todo o código autoral neste diretório (`llamacpp-overlay/`) é distribuído sob a licença **`MITNC-1.0`** (`LicenseRef-MITNC-1.0`, veja [`../LICENSE`](../LICENSE)).
+>
+> **Créditos e Projetos Base (não incluídos aqui):**
+> - [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) — runtime base para build **Vulkan** (zero alterações em `src/` ou `ggml/`).
+> - [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) — fork **ROCm/HIP** otimizado para RDNA4 (`gfx1200`), base dos benchmarks `m3`/`m4`.
+
+Este overlay empacota o motor **forward-only** do **Hybrid CLS-v2** (`ttt_steps=0`):
+- **Stage 1 v2 (zero-regex):** prefill em chunks (`chunk_size=1024`), `<bos>` prepend em `c_start > 0`, deduplicação de *boilerplate* por esqueleto de linha e expansão balanceada direita-primeiro com corte por `\n`.
+- **Redução de logits na GPU (opcional, HIP):** patch mínimo (`patches/0001-gpu-logits-reduce.patch`, **+49 / -15 linhas** em `include/llama.h` e `src/llama-context.{h,cpp}`, **0 linhas em `ggml/`**) + kernel HIP `cls_v2_gpu_reduce.hip` (registradores escalares puros `t0..t7`, contorno ao miscompile de indexação dinâmica do LLVM-21 em `gfx1200`).
+- **Stage 3 (Hippocampus SWA-safe):** até `1.536` tokens / `24` spans em `seq_id=0` imutável (`swa_full=true`, `kv_unified=true`), clonado zero-copy via `seq_cp(0 -> 1)` por query (`max_logit_diff = 0.00000000`).
+- **Stage 4 (Bloom SPILL):** filtro de Bloom de `128 B` (BLAKE2b, fusível em `50%`) em CPU, *fail-closed* (`FALSE_HOLDS == 0`).
+
+---
+
+## Estrutura
+
+```text
+llamacpp-overlay/
+├── tools/cls-v2/                   # Código C++17 / HIP autocontido (12 arquivos)
+├── patches/0001-gpu-logits-reduce.patch  # Hook opcional llama_set_logits_dev_cb (0 diff em ggml/)
+├── scripts/apply-to-llamacpp.sh    # Instalador idempotente para llama.cpp / rdna-boosts
+└── README.md
+```
+
+---
+
+## 1. Build Vulkan (`ggml-org/llama.cpp`, sem patch)
+
+Zero alterações em `src/` ou `ggml/` (usa redução CPU multithread):
+
+```bash
+chmod +x llamacpp-overlay/scripts/apply-to-llamacpp.sh
+./llamacpp-overlay/scripts/apply-to-llamacpp.sh /caminho/para/llama.cpp
+
+cd /caminho/para/llama.cpp
+cmake -B build_vk -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+  -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+cmake --build build_vk --target llama-cls-v2-test llama-cls-v2-bench -j$(nproc)
+
+./build_vk/bin/llama-cls-v2-test
+```
+
+> O `CMakeLists.txt` detecta automaticamente a ausência de `llama_set_logits_dev_cb` e compila apenas o modo CPU-reduce sem depender de HIP.
+
+---
+
+## 2. Build ROCm/HIP (`stew675/llama-cpp-rdna-boosts`, com GPU-reduce)
+
+Aplica o patch mínimo `0001-gpu-logits-reduce.patch` e ativa o kernel HIP para eliminar a cópia D2H de FP32 (`[n_outputs, 262144]`) durante o Stage 1:
+
+```bash
+./llamacpp-overlay/scripts/apply-to-llamacpp.sh /caminho/para/llama-cpp-rdna-boosts --with-gpu-reduce
+
+cd /caminho/para/llama-cpp-rdna-boosts
+HIPCXX=/usr/lib/llvm-21/bin/clang HIP_PATH=/usr \
+cmake -B build_hip -DCMAKE_BUILD_TYPE=Release \
+  -DGGML_HIP=ON -DGPU_TARGETS="gfx1200" -DAMDGPU_TARGETS="gfx1200" \
+  -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+cmake --build build_hip --target llama-cls-v2-test llama-cls-v2-bench -j$(nproc)
+
+# 1) Testes unitários C++ (7/7 PASS)
+./build_hip/bin/llama-cls-v2-test
+
+# 2) Paridade numérica GPU vs. CPU + invariância SWA
+./build_hip/bin/llama-cls-v2-bench \
+  --model /caminho/para/gemma-4-26B-A4B-it-Q4_0.gguf \
+  --device ROCm0,ROCm1 --parity-test --swa-smoke
+
+# 3) Benchmark recomendado (gpu-reduce + micro-batch 512)
+./build_hip/bin/llama-cls-v2-bench \
+  --model /caminho/para/gemma-4-26B-A4B-it-Q4_0.gguf \
+  --device ROCm0,ROCm1 --gpu-reduce --micro-batch 512 \
+  --fixture /caminho/para/fixtures.json \
+  --output /caminho/para/out.json
+```
+
+---
+
+## 3. Posicionamento de `output.weight` em Multi-GPU PCIe Assimétrico
+
+No Gemma 4 (`vocab = 262.144`), use sempre `--split-mode layer` (padrão quando 2 devices são passados em `--device`) e **posicione `output.weight` (`layer 30`) na GPU PCIe 4.0 x16** — a numeração Vulkan e ROCm pode estar invertida:
+
+| Backend | Bus `0000:06:00.0` (PCIe 3.0 x1) | Bus `0000:0b:00.0` (PCIe 4.0 x16) | Flag recomendada |
+| :--- | :---: | :---: | :--- |
+| Vulkan | `Vulkan1` (`layers 0–15`) | `Vulkan0` (`layers 16–29 + output.weight`) | `--device Vulkan1,Vulkan0` |
+| ROCm/HIP | `ROCm0` (`layers 0–15`) | `ROCm1` (`layers 16–29 + output.weight`) | `--device ROCm0,ROCm1` |
+
+Confirme sempre via `--list-devices` e `/sys/bus/pci/devices/` antes de rodar benchmarks.
+
+---
+
+## 4. Resumo de Benchmarks (Gemma 4 26B-A4B `Q4_0`, `262.144` tokens)
+
+| Configuração | Prefill 256K | Throughput | Redução | `mat` / query | Acurácia 256K |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| PyTorch ROCm `Q4_0` | `947,20 s` (`15m 47s`) | `276,8 tok/s` | — | `~3,46 s` / `~1.957 ms` | `4/4` |
+| `llama.cpp` Vulkan (`ub=256`) | `274,92 s` (`4m 35s`) | `953,5 tok/s` | `30,71 s` CPU | `413 ms` / `323–344 ms` | `4/4` (`28/28` total) |
+| `rdna-boosts` CPU-red (`ub=256`) | `271,40 s` (`4m 31s`) | `965,9 tok/s` | `30,71 s` CPU | `845 ms` / `290–311 ms` | `4/4` (`27/28` total) |
+| `rdna-boosts` GPU-red (`ub=256`) | `233,07 s` (`3m 53s`) | `1.124,7 tok/s` | `2,64 s` GPU + `0,06 s` CPU | `846 ms` / `296–310 ms` | `4/4` (`27/28` total) |
+| **`rdna-boosts` GPU-red (`ub=512`)** | **`176,29 s` (`2m 56s`)** | **`1.487,0 tok/s` (`5,37×`)** | `2,43 s` GPU + `0,07 s` CPU | **`510 ms`** / **`296–308 ms`** | **`4/4`** |
+| `rdna-boosts` GPU-red (`ub=1024`, A/B) | `213,93 s` (`3m 34s`) | `1.225,4 tok/s` | `2,34 s` GPU + `0,07 s` CPU | `736 ms` / `297–309 ms` | `4/4` (`3/4` PT 16k) |
+
+> **Nota (`ub=1024`):** em `chunk_size=1024`, o `<bos>` prepend nos chunks `c_start > 0` produz `1025` tokens, gerando `313` forwards extras de 1 único token sem saída (explicando `ubatches = 628` em `ub=1024` e `943` em `ub=512`). Mantenha **`--micro-batch 512`** como padrão; ajustar `chunk_size=1023` em iterações futuras elimina esse forward residual.

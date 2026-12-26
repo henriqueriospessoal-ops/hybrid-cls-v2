@@ -1,0 +1,282 @@
+#include "cls_v2_blake2b.h"
+#include "cls_v2_salience.h"
+#include "cls_v2_spill.h"
+
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+using namespace cls_v2;
+
+static bool approx(float a, float b, float eps = 1e-4f) {
+    return std::fabs(a - b) <= eps;
+}
+
+static void test_blake2b_vectors() {
+    assert(blake2b_hex("", 0, 16) == "cae66941d9efbd404e4d88758ea67670");
+    assert(blake2b_hex("", 0, 6) == "ddd9c40767f9");
+    assert(blake2b_hex("abc", 3, 16) == "cf4ab791c62b8d2b2109c90275287816");
+    assert(blake2b_hex("abc", 3, 6) == "13c9497c2425");
+    std::string s = "verify_admin_token";
+    assert(blake2b_hex(s.data(), s.size(), 16) == "3b4808637ae728ff4e2ac4d6c0ab580d");
+    assert(blake2b_hex(s.data(), s.size(), 6) == "3a2822ac60e0");
+    std::string h = "hello hybrid cls v2";
+    assert(blake2b_hex(h.data(), h.size(), 16) == "5952f819cf287108aabb555a9e4abb2e");
+    assert(blake2b_hex(h.data(), h.size(), 6) == "bd8ddbeebc17");
+
+    std::vector<int32_t> ids = {10, 20, 30, 40};
+    assert(canonical_span_symbol(ids, 0, 4, "fork") == "fork:c5deeebf0712");
+    std::printf("[PASS] test_blake2b_vectors\n");
+}
+
+static void test_spill_boundary() {
+    WholeSymbolSpillBoundary sb(128, 0.50f, 4, 48.0f, 0.80f);
+    assert(sb.exact_bytes() == 144);
+    assert(!sb.contains_symbol("verify_admin_token"));
+    assert(sb.evaluate({"verify_admin_token"}).status == "WITHIN_CAPACITY");
+
+    assert(sb.add_evicted_symbol("  verify_admin_token  ", 12.0f));
+    assert(!sb.add_evicted_symbol("verify_admin_token", 4.0f)); // duplicate symbol
+    assert(sb.evicted_symbol_count() == 1);
+    assert(sb.contains_symbol("verify_admin_token"));
+    assert(!sb.contains_symbol("unrelated_symbol_xyz"));
+
+    auto d_hit = sb.evaluate({"verify_admin_token"});
+    assert(d_hit.status == "CAPACITY_EXCEEDED");
+    assert(d_hit.should_escalate_to_ol);
+    assert(d_hit.evicted_symbol_hit);
+    assert(!d_hit.bloom_saturated);
+
+    auto d_miss = sb.evaluate({"unrelated_symbol_xyz"});
+    assert(d_miss.status == "WITHIN_CAPACITY");
+    assert(!d_miss.should_escalate_to_ol);
+
+    // Pure noise check
+    WholeSymbolSpillBoundary sb_noise(128);
+    sb_noise.set_noise_shed_ratio(1.0f);
+    assert(sb_noise.evaluate().status == "NOISE_SHED");
+    assert(!sb_noise.evaluate().should_escalate_to_ol);
+
+    // Saturation fuse (>50% fill -> fail-closed GLOBAL_SPILL)
+    for (int i = 0; i < 300; ++i) {
+        sb.add_evicted_symbol("sym_" + std::to_string(i), 1.0f);
+    }
+    assert(sb.bloom_saturated());
+    auto d_sat = sb.evaluate({"never_seen_before"});
+    assert(d_sat.status == "CAPACITY_EXCEEDED");
+    assert(d_sat.bloom_saturated);
+    assert(d_sat.should_escalate_to_ol);
+    std::printf("[PASS] test_spill_boundary (fill=%.3f)\n", d_sat.bloom_fill_ratio);
+}
+
+static void test_reduce_logits_math() {
+    SalienceConfig cfg;
+    const int V = 16;
+    // Row 0: bimodal 50/50 split between tokens 0 and 1 (others very negative)
+    // Row 1: sharp confident prediction on token 0, but target is token 5 (violated expectation)
+    // Row 2: uniform distribution (high entropy, fork must be gated to 0)
+    std::vector<float> logits(3 * V, -30.0f);
+    logits[0 * V + 0] = 0.0f;
+    logits[0 * V + 1] = 0.0f;
+
+    logits[1 * V + 0] = 10.0f;
+    logits[1 * V + 5] = 0.0f;
+
+    for (int v = 0; v < V; ++v) {
+        logits[2 * V + v] = 0.0f;
+    }
+
+    int32_t targets[3] = {0, 5, 0};
+    PerTokenRawSalience out[3];
+    reduce_logits_microbatch(logits.data(), 3, V, targets, out, cfg, 2);
+
+    // Row 0: ent = 1 bit, surp = 1 bit, M2 = 1.0, bimodal_fork = 1.0
+    assert(approx(out[0].entropy_bits, 1.0f, 1e-3f));
+    assert(approx(out[0].surprisal_bits, 1.0f, 1e-3f));
+    assert(approx(out[0].top2_mass, 1.0f, 1e-3f));
+    assert(approx(out[0].bimodal_fork, 1.0f, 1e-3f));
+    assert(out[0].raw_fork_score >= 0.99f);
+
+    // Row 1: low entropy, high surprisal (~14.43 bits) -> big violation ratio
+    assert(out[1].entropy_bits < 0.05f);
+    assert(out[1].surprisal_bits > 14.0f);
+    assert(out[1].raw_violation_ratio > 30.0f);
+
+    // Row 2: uniform over 16 tokens -> ent = 4.0 bits (> 3.8 max) -> fork gated to 0
+    assert(approx(out[2].entropy_bits, 4.0f, 1e-3f));
+    assert(approx(out[2].surprisal_bits, 4.0f, 1e-3f));
+    assert(out[2].raw_fork_score == 0.0f);
+    std::printf("[PASS] test_reduce_logits_math (fork=%.3f viol=%.2f)\n", out[0].raw_fork_score, out[1].raw_violation_ratio);
+}
+
+static void test_skeleton_dedup() {
+    assert(normalize_line_skeleton("Operational note 412: check   system 99") == "operational note #: check system #");
+    assert(normalize_line_skeleton("key = rk_live_653c4ed661009c6b") == "key = rk_live_#c#ed#c#b");
+    assert(normalize_line_skeleton("key = rk_live_a1b2c3d4e5f6a7b8") != normalize_line_skeleton("key = rk_live_653c4ed661009c6b"));
+
+    std::string text;
+    for (int i = 0; i < 6; ++i) {
+        text += "Operational note " + std::to_string(i + 1) + ": routine maintenance check.\n";
+    }
+    const size_t needle_off = text.size();
+    text += "Critical access code is VAL-B717-99K.\n";
+    const size_t needle_end = text.size();
+
+    // Fake 1 token per char for exact bounds
+    std::vector<int32_t> toks(text.size(), 1);
+    std::vector<size_t> c0(text.size()), c1(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        c0[i] = i;
+        c1[i] = i + 1;
+    }
+
+    std::vector<CandidateSpan> cands = {
+        {0, 44, 150.0f, 40.0f, "note1", "intrinsic_surprisal", true},
+        {45, 89, 148.0f, 38.0f, "note2", "intrinsic_surprisal", true},
+        {static_cast<int>(needle_off), static_cast<int>(needle_end), 120.0f, 35.0f, "needle", "intrinsic_surprisal", true},
+    };
+    auto out = demote_template_boilerplate(std::move(cands), text, toks, &c0, &c1, 12);
+    assert(out[0].symbol == "needle");
+    assert(out[0].is_critical);
+    assert(out[1].score < 60.0f);
+    assert(!out[1].is_critical);
+    std::printf("[PASS] test_skeleton_dedup (top=%s score=%.2f vs demoted=%.2f)\n",
+                out[0].symbol.c_str(), out[0].score, out[1].score);
+}
+
+static void test_hippocampus_packing() {
+    SalienceConfig cfg;
+    cfg.max_hippocampus_tokens = 100;
+    cfg.tail_fraction = 0.20f;
+    cfg.max_episodic_spans = 2;
+    cfg.sep_token_id = 0;
+
+    std::vector<int32_t> toks(500);
+    for (int i = 0; i < 500; ++i) toks[static_cast<size_t>(i)] = i + 1;
+    std::vector<uint8_t> is_noise(500, 0u);
+
+    std::vector<CandidateSpan> cands = {
+        {200, 210, 200.0f, 60.0f, "mid_sym", "intrinsic_surprisal", true},
+        {50, 60, 210.0f, 65.0f, "early_sym", "intrinsic_surprisal", true},
+        {300, 310, 150.0f, 55.0f, "evicted_sym", "intrinsic_surprisal", true},
+    };
+    auto packed = select_and_pack_hippocampus(toks, cands, is_noise, 0.0f, cfg, 128);
+    assert(packed.retained_spans == 2);
+    assert(packed.evicted_candidates == 1);
+    assert(packed.evicted_symbols_tracked == 1);
+    // Chronological order: [50..60) before [200..210)
+    assert(packed.selected_spans[0].first == 50);
+    assert(packed.selected_spans[1].first == 200);
+    // Tail starts at 480 (token 481)
+    assert(packed.tokens.back() == 500);
+    assert(packed.tokens[0] == 51);
+    assert(packed.spill.contains_symbol("evicted_sym"));
+    assert(!packed.spill.contains_symbol("early_sym"));
+    std::printf("[PASS] test_hippocampus_packing (len=%zu)\n", packed.tokens.size());
+}
+
+static void test_balanced_span_expansion() {
+    SalienceConfig cfg;
+    cfg.max_span_tokens = 40;
+    cfg.expand_spike_bits = 1.50f;
+    cfg.expand_gap_bridge = 4;
+    cfg.context_pad_tokens = 3;
+    cfg.macro_window = 24;
+    cfg.macro_min_bits = 18.0f;
+    cfg.enable_fork_axis = false;
+    cfg.enable_violation_axis = false;
+
+    const int L = 120;
+    const int center = 60;
+    TokenSalienceSignals sig;
+    sig.surprisal_bits.assign(L, 1.0f);
+    sig.entropy_bits.assign(L, 1.0f);
+    sig.top2_mass.assign(L, 0.5f);
+    sig.topk_mass.assign(L, 0.8f);
+    sig.bimodal_fork.assign(L, 0.0f);
+    sig.oligomodal_fork.assign(L, 0.0f);
+    sig.fork_score.assign(L, 0.0f);
+    sig.violation_ratio.assign(L, 0.0f);
+    sig.excess_spike_bits.assign(L, 0.0f);
+    sig.macro_excess_bits.assign(L, 0.0f);
+    sig.micro_excess_bits.assign(L, 0.0f);
+    sig.is_noise.assign(L, 0u);
+    sig.ambient_bpb.assign(L, 1.0f);
+    sig.is_calibrated = true;
+
+    // 50 active boilerplate tokens immediately LEFT of center, 12 active needle tokens RIGHT of center
+    for (int i = center - 50; i <= center + 12; ++i) {
+        sig.excess_spike_bits[static_cast<size_t>(i)] = 3.0f;
+    }
+    sig.macro_excess_bits[static_cast<size_t>(center)] = 80.0f;
+
+    std::vector<int32_t> toks(L, 42);
+    auto cands = extract_intrinsic_candidates(sig, toks, cfg);
+    assert(!cands.empty());
+    assert(cands[0].end_tok >= center + 13); // includes all 12 trailing tokens on right!
+    assert((cands[0].end_tok - cands[0].start_tok) <= cfg.max_span_tokens);
+    std::printf("[PASS] test_balanced_span_expansion (span=[%d, %d), center=%d)\n",
+                cands[0].start_tok, cands[0].end_tok, center);
+}
+
+static void test_newline_boundary_expansion() {
+    SalienceConfig cfg;
+    cfg.max_span_tokens = 52;
+    cfg.expand_spike_bits = 1.50f;
+    cfg.expand_gap_bridge = 4;
+    cfg.context_pad_tokens = 3;
+    cfg.macro_window = 24;
+    cfg.macro_min_bits = 18.0f;
+    cfg.enable_fork_axis = false;
+    cfg.enable_violation_axis = false;
+
+    // 40 boilerplate tokens ending with '\n' at index 39, then a 33-token needle line [40..72] ending with '\n' at 72,
+    // followed by 30 trailing boilerplate tokens [73..102].
+    const int L = 103;
+    const int line_start = 40;
+    const int line_end = 73;
+    const int center = line_start + 12; // 52
+
+    TokenSalienceSignals sig;
+    sig.surprisal_bits.assign(L, 1.0f);
+    sig.entropy_bits.assign(L, 1.0f);
+    sig.top2_mass.assign(L, 0.5f);
+    sig.topk_mass.assign(L, 0.8f);
+    sig.bimodal_fork.assign(L, 0.0f);
+    sig.oligomodal_fork.assign(L, 0.0f);
+    sig.fork_score.assign(L, 0.0f);
+    sig.violation_ratio.assign(L, 0.0f);
+    sig.excess_spike_bits.assign(L, 3.0f); // everything active to stress-test newline clamping!
+    sig.macro_excess_bits.assign(L, 0.0f);
+    sig.micro_excess_bits.assign(L, 0.0f);
+    sig.is_noise.assign(L, 0u);
+    sig.ambient_bpb.assign(L, 1.0f);
+    sig.is_calibrated = true;
+    sig.macro_excess_bits[static_cast<size_t>(center)] = 90.0f;
+
+    std::vector<uint8_t> ends_line(L, 0u);
+    ends_line[39] = 1u;
+    ends_line[72] = 1u;
+
+    std::vector<int32_t> toks(L, 42);
+    auto cands = extract_intrinsic_candidates(sig, toks, cfg, &ends_line);
+    assert(!cands.empty());
+    assert(cands[0].start_tok == line_start); // MUST NOT bleed into previous boilerplate line!
+    assert(cands[0].end_tok == line_end);     // MUST capture entire needle line through '\n'!
+    std::printf("[PASS] test_newline_boundary_expansion (span=[%d, %d) == [%d, %d))\n",
+                cands[0].start_tok, cands[0].end_tok, line_start, line_end);
+}
+
+int main() {
+    test_blake2b_vectors();
+    test_spill_boundary();
+    test_reduce_logits_math();
+    test_skeleton_dedup();
+    test_hippocampus_packing();
+    test_balanced_span_expansion();
+    test_newline_boundary_expansion();
+    std::printf("ALL 7 CLS-v2 C++ unit tests PASSED.\n");
+    return 0;
+}

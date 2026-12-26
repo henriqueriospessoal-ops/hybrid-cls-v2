@@ -225,7 +225,39 @@ Com a validação de que **`ttt_steps=0`** dispensa autograd/AdamW em inferênci
 
 ---
 
-## 8. Índice de Artefatos e Recibos JSON
+## 8. Fase 5 — `llama-cpp-rdna-boosts` (ROCm/HIP `gfx1200`) + Kernel HIP de Redução de Logits (`m3` e `m4`)
+
+Portando o mesmo módulo isolado em [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MITNC-1.0`) para o fork [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (`v20-9c6a37dab-r643`, commit `13c40ae26`), compilado em ROCm/HIP 7.1 para **`gfx1200`** (`--device ROCm0,ROCm1`, com `output.weight` na **`ROCm1`**, PCIe 4.0 x16):
+
+- **Baseline `rdna-boosts` CPU-reduce (`m3`):** já atingiu **`271,40 s` (`965,9 tok/s`)** em `262.144` tokens (`27/28 = 96,4%`; `4/4` em 256K; perda isolada em `ruler_131072 mk_niah_10`), mas ainda transferia **~262 GiB** de `t_logits` FP32 via PCIe e gastava **`30,71 s`** na redução em CPU.
+- **Redução de logits na GPU (`m4`, `--gpu-reduce`):**
+  - **Hook mínimo (`0001-gpu-logits-reduce.patch`):** apenas **`+49 / -15` linhas** em `include/llama.h` e `src/llama-context.{h,cpp}` (**`0` linhas em `ggml/`**) expondo `llama_set_logits_dev_cb()`, que consome `t_logits` direto na `ROCm1` e pula o `ggml_backend_tensor_get_async` durante o Stage 1 (Stage 3 / `query` permanecem inalterados).
+  - **Kernel HIP (`cls_v2_gpu_reduce.hip`):** 1 bloco/token (`256` threads), redução wave32 via `__shfl_down` + soma `double` em LDS, devolvendo apenas `32 B/token` (~`8 KiB` por micro-batch de 256) ao host.
+  - **Correção LLVM-21 (`gfx1200`):** o primeiro `--parity-test` flagrou um miscompile do AMDGPU LLVM-21 (`-O3`) em indexação dinâmica (`top[pos] = top[pos - 1]`). Reescrever `insert_top8` / `merge_top8` em registradores escalares puros (`t0..t7`) zerou o erro e evitou *scratch spill*: **`PASS (tol=1e-5)`**, **`mismatch_rows = 0 / 1024`**, **`overall_max_abs_diff = 9.5367e-07`**, `cpu_fallback_ubatches = 0` em todos os 9 casos.
+  - **SWA Smoke Test (`--gpu-reduce`):** **`invariance=PASS`**, `max_logit_diff = 0.00000000`, `top8_hash = e594a400027894d3`, `alpha_hit=1`, `beta_hit=1`, `prefill_calls=1`, `cpu_fallback_ubatches=0`.
+
+### Comparativo Completo — Gemma 4 26B-A4B `Q4_0` em `262.144` Tokens (256K)
+
+| Configuração | Prefill 256K | Throughput | Speedup vs PyTorch | VRAM total | Redução | `mat` / query (pós-warmup) | Acurácia |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **PyTorch ROCm `Q4_0`** | `947,20 s` (`15m 47s`) | `276,8 tok/s` | `1,00×` | `~20,57 GiB` | — | `~3,46 s` / `~1.957 ms` | `27/28` (`4/4` em 256K) |
+| **`llama.cpp` Vulkan (`ub=256`)** | `274,92 s` (`4m 35s`) | `953,5 tok/s` | `3,45×` | `~14,83 GiB` | `30,71 s` CPU | `413,1 ms` / `323–344 ms` | **`28/28` (100%)** |
+| **`rdna-boosts` CPU-red (`ub=256`)** | `271,40 s` (`4m 31s`) | `965,9 tok/s` | `3,49×` | `~14,83 GiB` | `30,71 s` CPU | `844,8 ms` / `290–311 ms` | `27/28` (`4/4` em 256K) |
+| **`rdna-boosts` GPU-red (`ub=256`)** | `233,07 s` (`3m 53s`) | `1.124,7 tok/s` | `4,06×` | `~14,83 GiB` | **`2,64 s` GPU** + `0,06 s` CPU | `846,0 ms` / `296–310 ms` | `27/28` (`4/4` em 256K) |
+| **`rdna-boosts` GPU-red (`ub=512`)** 🏆 | **`176,29 s` (`2m 56s`)** | **`1.487,0 tok/s`** | **`5,37×`** | **`~15,21 GiB`** | **`2,43 s` GPU** + `0,07 s` CPU | **`510,1 ms`** / **`296–308 ms`** | **`4/4` (100% em 256K)** |
+
+> **Achado do A/B `--micro-batch 1024` (`213,93 s`, `1.225,4 tok/s`, `4/4` em 256K, `3/4` em `pt_intrinsic_16k`):**
+> - Embora `gpu_ubatches == chunks == 315` (`cpu_fallback=0`), o `<bos>` prepend nos chunks `c_start > 0` transforma `1024` tokens em **`1025` tokens**, gerando **`313` forwards extras de 1 único token sem saída** (`ubatches = 628 = 315×2 − 2` em `ub=1024`, `943 = 315×3 − 2` em `ub=512` e `1.573 = 315×5 − 2` em `ub=256`).
+> - Além disso, em `ub=1024` o compute buffer dobrou (`ROCm0`: `351,83 MiB`, `ROCm1`: `1.187,31 MiB`, `ROCm_Host`: `121,42 MiB`) — mantendo folga de ~`7,6–8,3 GiB` por GPU, mas perdendo eficiência contra **`ub=512`** (`ROCm0`: `175,98 MiB`, `ROCm1`: `593,74 MiB`, `ROCm_Host`: `60,77 MiB`). Por isso **`--micro-batch 512`** é o padrão recomendado.
+
+---
+
+## 9. Índice de Artefatos e Recibos JSON
+
+### Overlay C++/HIP (`llamacpp-overlay/`, `MITNC-1.0`)
+- [llamacpp-overlay/README.md](llamacpp-overlay/README.md) — guia de build Vulkan / ROCm-HIP e uso
+- [llamacpp-overlay/patches/0001-gpu-logits-reduce.patch](llamacpp-overlay/patches/0001-gpu-logits-reduce.patch) — patch mínimo `llama_set_logits_dev_cb` (`+49 / -15`, `0` em `ggml/`)
+- [llamacpp-overlay/scripts/apply-to-llamacpp.sh](llamacpp-overlay/scripts/apply-to-llamacpp.sh) — instalador idempotente
 
 ### Gemma 4 E4B-it (`benchmarks/results/gemma4_e4b_rocm/`)
 - [parity_5suite_4k_32k.json](benchmarks/results/gemma4_e4b_rocm/parity_5suite_4k_32k.json) — baseline 5 suítes (`4k–32k`, `ttt=1`, Stage 1 original)
@@ -249,9 +281,14 @@ Com a validação de que **`ttt_steps=0`** dispensa autograd/AdamW em inferênci
 - [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) — E4B `Q4_0` (`Vulkan0`, `16/16` em `RULER 16k–64k` + `PT 16k`, `L4`, SWA smoke)
 - [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) — 26B-A4B `Q4_0` (`Vulkan1,Vulkan0`, `28/28` em `RULER 4k–256K` + `PT 16k`, `L4`, SWA smoke + split GPU)
 
+### `llama-cpp-rdna-boosts` ROCm/HIP (`benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/`)
+- [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) — 26B-A4B `Q4_0` (`ROCm0,ROCm1`, CPU-reduce, `27/28`, `271,40 s` em 256K)
+- [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) — 26B-A4B `Q4_0` (`ROCm0,ROCm1`, GPU-reduce HIP: `ub=256`, A/B `ub=512` **`176,29 s` / `1.487,0 tok/s`**, A/B `ub=1024` `213,93 s`, paridade `9.54e-7`, SWA smoke)
+
 ---
 
-## 9. Próximos Passos Recomendados
+## 10. Próximos Passos Recomendados
 
-1. **Testar o `tools/cls-v2/` em repositório com kernels ROCm/RDNA otimizados** (substituindo o backend Vulkan padrão para empurrar o 26B-A4B além dos `~954 tok/s` / `4m 35s` em `256K`, já que `~89%` do tempo está no forward de GPU).
-2. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).
+1. **Eliminar os 313 forwards residuais de 1 token:** ajustar `chunk_size=1023` (ou alinhar o tamanho com `prepend_bos`) para que cada chunk caiba em exatamente `1024` tokens (`ubatches = 315` em `ub=1024` e `630` em `ub=512`).
+2. **Publicar a branch `rocm-gemma4` com o overlay `MITNC-1.0`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).
+3. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).
