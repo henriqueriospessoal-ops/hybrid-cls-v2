@@ -119,3 +119,5 @@ Guia completo e comandos em [`PERSONA_HYBRID_MODE.md`](PERSONA_HYBRID_MODE.md).
 | **`Always-On` (`n_ctx=4096`)** | **`96,16 s`** | — | **`~1,50 s`** | **`68,0 tok/s`** / **`51,8 ms`** | **`15,21 GiB`** | **`8/8`** |
 | **`Hybrid 4K/2K` (`n_ctx=8192`)** ⭐ | `100,75 s` | **`726,6 ms`** (`43/64`) | `3,31 s` | **`66,0 tok/s`** / **`54,6 ms`** | `16,07 GiB` (`+0,86`) | **`8/8`** |
 | `Hybrid 16K/12K` (`n_ctx=20480`) | `142,90 s` (`6,75 s` em `8K`) | `853,0 ms` (`54/64`) | `9,68 s` | `39,0 tok/s` / `90,1 ms` | `18,65 GiB` (`+3,44`) | `7/8` (trunc. 24 tok) |
+
+- **Burst-Aware (`--burst-threshold 1536`, [`m7`](../benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json)):** chat curto (`<= 1.536` tok) vai para a `Hot Tail` (`~265,6 ms`/turno) e rajadas (`> 1.536` tok) vão direto ao Stage 1 (`--gpu-reduce`) com `ColdSpanPool` particionado (`chat:12 / burst:12`). No `--scenario burst-test`, absorveu **`16.380` tok em `12,63 s`** (`1.297,3 tok/s`, `fb=0`), manteve a `Hot Tail` **100% intacta (`2.340 → 2.340` tok)**, decode **`61,9 tok/s` / TTFT `57,3 ms`**, **`16,07 GiB`** VRAM e **`3/3` (`100%`)** nos probes A/B/C.

@@ -274,6 +274,19 @@ Enquanto o **Modo 1 (`llama-cls-v2-bench`)** foca em **ingestão de documentos /
 - **`Hybrid 4K/2K` (recomendado para persona):** `2/3` dos turnos em **`726,6 ms`**, pausa de **`3,31 s`** compatível com compactação em background, **`66,0 tok/s`** em `64K`, **`+0,86 GiB`** de VRAM e **`8/8` (`100%`)**.
 - **`Hybrid 16K/12K`:** indicado apenas para sessões curtas (`<= 16K`) que exigem janela literal extensa (`6,75 s` em `8K` sem compactação).
 
+### Rota Dupla Burst-Aware (`m7`, `--burst-threshold 1536`, `n_ctx = 8192`)
+
+Para agentes/personas que recebem um documento grande (~16K) no meio da conversa: turnos curtos (`<= 1.536` tok) vão direto para a `Hot Tail` (`~265,6 ms`/turno em média), enquanto rajadas (`> 1.536` tok) passam pelo Stage 1 (`--gpu-reduce`) e entram no `ColdSpanPool` particionado (`chat:12 / burst:12`), mantendo a `Hot Tail` 100% intacta.
+
+| Métrica (`m7_burst_aware_hybrid_persona.json`) | Resultado |
+| :--- | :---: |
+| **Rajada `16.380` tok (`pt_intrinsic_16k`)** | **`12,63 s`** (`10,79 s` Stage 1 + `1,83 s` remat. SWA-safe, **`1.297,3 tok/s`**, `cpu_fallback = 0`) |
+| **`Hot Tail` (antes → depois da rajada)** | **`2.340 → 2.340` tokens (intacta)** |
+| **`ColdSpanPool` (antes → depois)** | `956` (`chat:24 / burst:0`) → **`1.069` tok** (`chat:12 / burst:12`) |
+| **Decode / TTFT** | Pré: `61,5 tok/s` → Pós: **`61,9 tok/s` / `57,3 ms`** → Final (`T15`): **`60,0 tok/s` / `59,8 ms`** |
+| **VRAM total (`ROCm0` + `ROCm1`)** | **`16,07 GiB`** (`7,97 + 8,10 GiB`) |
+| **Probes A (chat antigo) / B (prosa `Hot Tail`) / C (16K PT)** | **`3/3` (`100%`)** |
+
 ---
 
 ## 10. Índice de Artefatos e Recibos JSON
@@ -311,6 +324,7 @@ Enquanto o **Modo 1 (`llama-cls-v2-bench`)** foca em **ingestão de documentos /
 - [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) — 26B-A4B `Q4_0` (`ROCm0,ROCm1`, GPU-reduce HIP: `ub=256`, A/B `ub=512` **`176,29 s` / `1.487,0 tok/s`**, A/B `ub=1024` `213,93 s`, paridade `9.54e-7`, SWA smoke)
 - [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) — Modo 2 (`Always-On` vs `Hybrid 16K/12K`, `64` turnos / `68.308` tok)
 - [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) — Modo 2 (`Hybrid 4K/2K`, `n_ctx=8192`, `8/8`, comparativo de 3 perfis)
+- [m7_burst_aware_hybrid_persona.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m7_burst_aware_hybrid_persona.json) — Modo 2 Burst-Aware (`4K/2K` + rajada `16.380` tok, `Hot Tail` intacta, `3/3`)
 
 ---
 

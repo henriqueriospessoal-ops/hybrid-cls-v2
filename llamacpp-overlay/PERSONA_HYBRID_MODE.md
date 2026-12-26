@@ -47,6 +47,27 @@ Recibos: [`m5_hybrid_vs_always_on_64k.json`](../benchmarks/results/llama_cpp_rdn
 
 ---
 
+## Modo Burst-Aware (`--burst-threshold 1536`, Rota Dupla)
+
+Para agentes/personas que conversam normalmente mas precisam ingerir um bloco grande no meio do papo (página web, notícia ou log de ~16K tokens) **sem expulsar a conversa recente da `Hot Tail`**:
+
+- **Rota 1 — Chat normal (`turn_tokens <= 1.536`):** append direto na `Hot Tail` (`4K/2K`) sem compactar (`~265,6 ms` por turno no cenário `m7`). Quando a `Hot Tail` cruza `4.096`, os `2.048` tokens mais antigos descem para o `ColdSpanPool`.
+- **Rota 2 — Rajada de Agente (`turn_tokens > 1.536`):** o bloco **não entra na `Hot Tail`**. Ele segue direto para o Stage 1 (`--gpu-reduce`, `ub=512`), seus melhores spans entram no `ColdSpanPool` com **particionamento protegido (`chat:12 / burst:12` slots e metade do orçamento de tokens para cada lado)** e um único `reset_session_kv` SWA-safe remonta `[<bos>] + [Cold (chat + rajada)] + [sep] + [Hot Tail intacta]`.
+
+### Resultado Validado (`m7_burst_aware_hybrid_persona.json`, Gemma 4 26B-A4B `Q4_0`, `n_ctx = 8192`)
+
+| Métrica | Valor |
+| :--- | :---: |
+| **Rajada `16.380` tok (`pt_intrinsic_16k`)** | **`12,63 s`** (`10,79 s` Stage 1 + `1,83 s` remat. SWA-safe, **`1.297,3 tok/s`**, `cpu_fallback = 0`) |
+| **`Hot Tail` (antes → depois da rajada)** | **`2.340 → 2.340` tokens (100% preservada)** |
+| **`ColdSpanPool` (antes → depois)** | `956` (`chat:24 / burst:0`) → **`1.069` tok** (`chat:12 / burst:12`) |
+| **Decode (`tok/s`) / TTFT (`ms`)** | Pré: `61,5` (`836,8` warmup) → Pós: **`61,9` / `57,3 ms`** → Final (`T15`): **`60,0` / `59,8 ms`** |
+| **Turnos normais (`13`× chat curto)** | **`265,6 ms`** em média |
+| **VRAM total (`ROCm0` + `ROCm1`)** | **`16,07 GiB`** (`7,97 + 8,10 GiB`) |
+| **Probes (`A` chat antigo / `B` prosa na `Hot Tail` / `C` 16K PT)** | **`3/3` (`100%`)** (`VAULT-K94X-7731-ZETA`, `French press`, `CONTR-BR-8841-992X`) |
+
+---
+
 ## Como Compilar e Executar
 
 O `CMakeLists.txt` compila `llama-cls-v2-hybrid-sim` separado de `llama-cls-v2-bench`:
@@ -63,6 +84,17 @@ cmake --build build_hip --target llama-cls-v2-hybrid-sim -j$(nproc)
   --probe-max-tokens 48 \
   --fixture /caminho/para/fixtures_26b_m2.json \
   --output /caminho/para/saida_4k_2k.json
+
+# Teste Burst-Aware (chat 4K/2K + rajada 16K preservando Hot Tail)
+./build_hip/bin/llama-cls-v2-hybrid-sim \
+  --model /caminho/para/gemma-4-26B-A4B-it-Q4_0.gguf \
+  --device ROCm0,ROCm1 \
+  --mode hybrid --scenario burst-test \
+  --hot-trigger 4096 --hot-keep 2048 --burst-threshold 1536 \
+  --gpu-reduce --micro-batch 512 \
+  --probe-max-tokens 48 \
+  --fixture /caminho/para/fixtures_26b_m2.json \
+  --output /caminho/para/saida_burst_test.json
 
 # Perfil Always-On (n_ctx=4096 automático)
 ./build_hip/bin/llama-cls-v2-hybrid-sim \
