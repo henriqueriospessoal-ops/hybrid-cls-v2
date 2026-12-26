@@ -833,4 +833,73 @@ CLSParityReport CLSV2Engine::run_gpu_cpu_parity_check(const std::vector<int32_t>
 #endif
 }
 
+CLSChunkSalienceResult CLSV2Engine::extract_salient_chunk(
+    const std::vector<int32_t> & tokens,
+    const std::string & source_text,
+    const std::vector<size_t> * tok_char_starts,
+    const std::vector<size_t> * tok_char_ends,
+    bool clear_all_memory) {
+    CLSChunkSalienceResult res;
+    if (tokens.empty()) {
+        return res;
+    }
+
+    std::vector<PerTokenRawSalience> raw;
+    int num_logits_rows = 0;
+    run_stage1_chunked_on_seq(
+        /*seq_id=*/clear_all_memory ? 0 : 1,
+        /*clear_all_memory=*/clear_all_memory,
+        tokens,
+        /*force_cpu_reduce=*/false,
+        raw,
+        res.num_chunks,
+        res.num_micro_batches,
+        num_logits_rows,
+        res.reduce_cpu_ms,
+        res.reduce_gpu_ms,
+        res.gpu_reduce_ubatches,
+        res.cpu_fallback_ubatches);
+
+    const auto tr1 = Clock::now();
+    TokenSalienceSignals sig = build_salience_signals(raw, tokens, source_text, n_vocab_, cfg_.salience);
+    res.is_calibrated = sig.is_calibrated;
+    res.noise_shed_ratio = sig.noise_shed_ratio;
+
+    if (sig.is_calibrated) {
+        auto ends_line = build_token_ends_line(source_text, static_cast<int>(tokens.size()), tok_char_starts, tok_char_ends);
+        res.candidates = extract_intrinsic_candidates(sig, tokens, cfg_.salience, ends_line.empty() ? nullptr : &ends_line);
+    }
+    res.is_noise = std::move(sig.is_noise);
+    res.candidates = demote_template_boilerplate(
+        std::move(res.candidates), source_text, tokens, tok_char_starts, tok_char_ends, cfg_.salience.min_skel_len);
+    res.reduce_cpu_ms += elapsed_ms(tr1);
+    return res;
+}
+
+double CLSV2Engine::reset_session_kv(const std::vector<int32_t> & prefix_tokens) {
+    const auto t0 = Clock::now();
+    llama_memory_t mem = llama_get_memory(ctx_);
+    llama_memory_clear(mem, false);
+    if (!prefix_tokens.empty()) {
+        decode_sequence_batched(/*seq_id=*/0, prefix_tokens, /*start_pos=*/0);
+        llama_synchronize(ctx_);
+        ++hippo_prefill_calls_;
+    }
+    packed_.tokens = prefix_tokens;
+    session_materialized_ = true;
+    return elapsed_ms(t0);
+}
+
+double CLSV2Engine::append_session_kv(const std::vector<int32_t> & delta_tokens) {
+    const auto t0 = Clock::now();
+    if (!delta_tokens.empty()) {
+        const llama_pos start_pos = static_cast<llama_pos>(packed_.tokens.size());
+        decode_sequence_batched(/*seq_id=*/0, delta_tokens, start_pos);
+        llama_synchronize(ctx_);
+        packed_.tokens.insert(packed_.tokens.end(), delta_tokens.begin(), delta_tokens.end());
+    }
+    session_materialized_ = true;
+    return elapsed_ms(t0);
+}
+
 } // namespace cls_v2

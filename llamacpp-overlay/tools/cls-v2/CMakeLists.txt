@@ -63,6 +63,11 @@ add_executable(${CLS_V2_BENCH} cls_v2_bench.cpp)
 target_link_libraries(${CLS_V2_BENCH} PRIVATE ${CLS_V2_CORE})
 target_compile_features(${CLS_V2_BENCH} PRIVATE cxx_std_17)
 
+set(CLS_V2_HYBRID_SIM llama-cls-v2-hybrid-sim)
+add_executable(${CLS_V2_HYBRID_SIM} cls_v2_hybrid_sim.cpp)
+target_link_libraries(${CLS_V2_HYBRID_SIM} PRIVATE ${CLS_V2_CORE})
+target_compile_features(${CLS_V2_HYBRID_SIM} PRIVATE cxx_std_17)
+
 if(LLAMA_TOOLS_INSTALL)
     install(TARGETS ${CLS_V2_BENCH} RUNTIME)
 endif()

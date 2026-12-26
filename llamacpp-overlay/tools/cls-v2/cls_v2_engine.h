@@ -84,6 +84,19 @@ struct CLSUpdateDiffStats {
     int hippo_tokens_after = 0;
 };
 
+struct CLSChunkSalienceResult {
+    std::vector<CandidateSpan> candidates;
+    std::vector<uint8_t> is_noise;
+    float noise_shed_ratio = 0.0f;
+    bool is_calibrated = true;
+    double reduce_gpu_ms = 0.0;
+    double reduce_cpu_ms = 0.0;
+    int num_chunks = 0;
+    int num_micro_batches = 0;
+    int gpu_reduce_ubatches = 0;
+    int cpu_fallback_ubatches = 0;
+};
+
 class CLSV2Engine {
 public:
     explicit CLSV2Engine(const CLSV2EngineConfig & cfg);
@@ -129,6 +142,18 @@ public:
 
     // Compare on-device GPU reduction vs CPU reduction on the exact same tokens.
     CLSParityReport run_gpu_cpu_parity_check(const std::vector<int32_t> & tokens, double tol = 1e-5);
+
+    // Purely additive session KV helpers for interactive/persona multi-turn simulators.
+    CLSChunkSalienceResult extract_salient_chunk(
+        const std::vector<int32_t> & tokens,
+        const std::string & source_text,
+        const std::vector<size_t> * tok_char_starts = nullptr,
+        const std::vector<size_t> * tok_char_ends = nullptr,
+        bool clear_all_memory = true);
+
+    double reset_session_kv(const std::vector<int32_t> & prefix_tokens);
+    double append_session_kv(const std::vector<int32_t> & delta_tokens);
+    int active_kv_tokens() const { return static_cast<int>(packed_.tokens.size()); }
 
     bool gpu_reduce_active() const;
     int hippocampus_prefill_calls() const { return hippo_prefill_calls_; }

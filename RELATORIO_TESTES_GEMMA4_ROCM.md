@@ -252,10 +252,35 @@ Portando o mesmo módulo isolado em [`llamacpp-overlay/`](llamacpp-overlay/READM
 
 ---
 
-## 9. Índice de Artefatos e Recibos JSON
+## 9. Fase 6 — Modo 2 Interativo / Persona Multi-Turno (`0 → 64K`: `m5` e `m6`)
+
+Enquanto o **Modo 1 (`llama-cls-v2-bench`)** foca em **ingestão de documentos / contexto massivo** (até `256K` tokens em **`176,29 s` / `1.487,0 tok/s`** com `ub=512`), o **Modo 2 (`llama-cls-v2-hybrid-sim`)** avalia sessões contínuas/persona de **64 turnos (`68.308` tokens)** com reset limpo SWA-safe (`[Cold Spans] + [Hot Tail]`), `ROCm0,ROCm1`, `--gpu-reduce --micro-batch 512` e **`cpu_fallback_ubatches = 0`** em todos os perfis. Guia dedicado: [`llamacpp-overlay/PERSONA_HYBRID_MODE.md`](llamacpp-overlay/PERSONA_HYBRID_MODE.md).
+
+| Métrica (`64` turnos / `68.308` tok) | `Always-On` (`n_ctx=4096`) | **`Hybrid 4K/2K` (`n_ctx=8192`)** ⭐ | `Hybrid 16K/12K` (`n_ctx=20480`) |
+| :--- | :---: | :---: | :---: |
+| **Tempo acumulado (`8K` / `24K` / `64K`)** | `12,77` / `36,54` / **`96,16 s`** | `12,14` / **`36,34`** / `100,75 s` | **`6,75`** / `37,71` / `142,90 s` |
+| **Turno normal (`mean`)** | — (`0/64`) | **`726,6 ms`** (`43/64` = `67,2%`) | `853,0 ms` (`54/64` = `84,4%`) |
+| **Pausa de compactação (`mean` / `max`)** | **`1.502,6` / `2.083,5 ms`**\* | `3.309,7` / `3.434,0 ms` | `9.683,5` / `9.788,3 ms` |
+| **TTFT (`8K` / `24K` / `64K`)** | `353,7`\*\* / **`52,2`** / **`51,8 ms`** | **`56,9`** / `62,4` / `54,6 ms` | `72,6` / `91,5` / `90,1 ms` |
+| **Decode `tok/s` (`8K` / `24K` / `64K`)** | `39,0`\*\* / **`68,1`** / **`68,0`** | **`62,0`** / `59,0` / **`66,0`** | `50,3` / `38,6` / `39,0` |
+| **VRAM total (`ROCm0` + `ROCm1`)** | **`15,21 GiB`** | **`16,07 GiB`** (`+0,86 GiB`) | `18,65 GiB` (`+3,44 GiB`) |
+| **Acurácia (`8` probes: antigo, médio, sutil)** | **`8/8` (`100%`)** | **`8/8` (`100%`)** | `7/8` (`87,5%` estrito)† |
+
+*\* Warmup nos turnos 1–2 (`1.897` / `2.083,5 ms`); os demais 62 turnos em `~1.490–1.515 ms`.*
+*\*\* `decode_bench` em `T08` foi a 1ª query da sessão (warmup de captura do grafo HIP).*
+*† No `m5` (`probe_max_tokens=24`), `T64 probe2` truncou em `"**lavender** and **"` antes de `rosemary`; no `m6`, `--probe-max-tokens` foi elevado para `48`.*
+
+- **`Always-On`:** melhor opção para VRAM mínima (`15,21 GiB`) e pausas curtas uniformes (`~1,50 s`).
+- **`Hybrid 4K/2K` (recomendado para persona):** `2/3` dos turnos em **`726,6 ms`**, pausa de **`3,31 s`** compatível com compactação em background, **`66,0 tok/s`** em `64K`, **`+0,86 GiB`** de VRAM e **`8/8` (`100%`)**.
+- **`Hybrid 16K/12K`:** indicado apenas para sessões curtas (`<= 16K`) que exigem janela literal extensa (`6,75 s` em `8K` sem compactação).
+
+---
+
+## 10. Índice de Artefatos e Recibos JSON
 
 ### Overlay C++/HIP (`llamacpp-overlay/`, `MITNC-1.0`)
-- [llamacpp-overlay/README.md](llamacpp-overlay/README.md) — guia de build Vulkan / ROCm-HIP e uso
+- [llamacpp-overlay/README.md](llamacpp-overlay/README.md) — Modo 1 (ingestão até 256K), build Vulkan / ROCm-HIP e créditos
+- [llamacpp-overlay/PERSONA_HYBRID_MODE.md](llamacpp-overlay/PERSONA_HYBRID_MODE.md) — Modo 2 (sessão contínua / persona `Hybrid 4K/2K`)
 - [llamacpp-overlay/patches/0001-gpu-logits-reduce.patch](llamacpp-overlay/patches/0001-gpu-logits-reduce.patch) — patch mínimo `llama_set_logits_dev_cb` (`+49 / -15`, `0` em `ggml/`)
 - [llamacpp-overlay/scripts/apply-to-llamacpp.sh](llamacpp-overlay/scripts/apply-to-llamacpp.sh) — instalador idempotente
 
@@ -284,10 +309,12 @@ Portando o mesmo módulo isolado em [`llamacpp-overlay/`](llamacpp-overlay/READM
 ### `llama-cpp-rdna-boosts` ROCm/HIP (`benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/`)
 - [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) — 26B-A4B `Q4_0` (`ROCm0,ROCm1`, CPU-reduce, `27/28`, `271,40 s` em 256K)
 - [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) — 26B-A4B `Q4_0` (`ROCm0,ROCm1`, GPU-reduce HIP: `ub=256`, A/B `ub=512` **`176,29 s` / `1.487,0 tok/s`**, A/B `ub=1024` `213,93 s`, paridade `9.54e-7`, SWA smoke)
+- [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) — Modo 2 (`Always-On` vs `Hybrid 16K/12K`, `64` turnos / `68.308` tok)
+- [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json) — Modo 2 (`Hybrid 4K/2K`, `n_ctx=8192`, `8/8`, comparativo de 3 perfis)
 
 ---
 
-## 10. Próximos Passos Recomendados
+## 11. Próximos Passos Recomendados
 
 1. **Eliminar os 313 forwards residuais de 1 token:** ajustar `chunk_size=1023` (ou alinhar o tamanho com `prepend_bos`) para que cada chunk caiba em exatamente `1024` tokens (`ubatches = 315` em `ub=1024` e `630` em `ub=512`).
 2. **Publicar a branch `rocm-gemma4` com o overlay `MITNC-1.0`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).

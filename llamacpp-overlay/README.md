@@ -14,15 +14,21 @@ Este overlay empacota o motor **forward-only** do **Hybrid CLS-v2** (`ttt_steps=
 
 ---
 
-## Estrutura
+## Estrutura e Separação de Modos
 
 ```text
 llamacpp-overlay/
-├── tools/cls-v2/                   # Código C++17 / HIP autocontido (12 arquivos)
+├── tools/cls-v2/                         # Código C++17 / HIP autocontido (13 arquivos)
+│   ├── cls_v2_bench.cpp                  # Modo 1: ingestão em lote / docs até 256K (intacto)
+│   └── cls_v2_hybrid_sim.cpp             # Modo 2: sessões contínuas / persona (always-on & hybrid)
 ├── patches/0001-gpu-logits-reduce.patch  # Hook opcional llama_set_logits_dev_cb (0 diff em ggml/)
-├── scripts/apply-to-llamacpp.sh    # Instalador idempotente para llama.cpp / rdna-boosts
+├── scripts/apply-to-llamacpp.sh          # Instalador idempotente para llama.cpp / rdna-boosts
+├── PERSONA_HYBRID_MODE.md                # Guia dedicado do Modo 2 (Hybrid 4K/2K)
 └── README.md
 ```
+
+- **Modo 1 — Ingestão de Documentos / Contexto Massivo (`llama-cls-v2-bench`):** ingere documentos grandes de uma vez (até `256K` tokens em **`176,29 s` / `1.487,0 tok/s`** com `--gpu-reduce --micro-batch 512`), sem limitação de janela literal de `2K/4K`.
+- **Modo 2 — Sessão Contínua / Persona (`llama-cls-v2-hybrid-sim`):** sessões multi-turno interativas (`0 → 64K`), mantendo as mensagens recentes literais em janela quente com compactação SWA-safe dos turnos antigos. Veja o guia completo em [`PERSONA_HYBRID_MODE.md`](PERSONA_HYBRID_MODE.md).
 
 ---
 
@@ -37,7 +43,7 @@ chmod +x llamacpp-overlay/scripts/apply-to-llamacpp.sh
 cd /caminho/para/llama.cpp
 cmake -B build_vk -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
   -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
-cmake --build build_vk --target llama-cls-v2-test llama-cls-v2-bench -j$(nproc)
+cmake --build build_vk --target llama-cls-v2-test llama-cls-v2-bench llama-cls-v2-hybrid-sim -j$(nproc)
 
 ./build_vk/bin/llama-cls-v2-test
 ```
@@ -58,7 +64,7 @@ HIPCXX=/usr/lib/llvm-21/bin/clang HIP_PATH=/usr \
 cmake -B build_hip -DCMAKE_BUILD_TYPE=Release \
   -DGGML_HIP=ON -DGPU_TARGETS="gfx1200" -DAMDGPU_TARGETS="gfx1200" \
   -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
-cmake --build build_hip --target llama-cls-v2-test llama-cls-v2-bench -j$(nproc)
+cmake --build build_hip --target llama-cls-v2-test llama-cls-v2-bench llama-cls-v2-hybrid-sim -j$(nproc)
 
 # 1) Testes unitários C++ (7/7 PASS)
 ./build_hip/bin/llama-cls-v2-test
@@ -103,3 +109,13 @@ Confirme sempre via `--list-devices` e `/sys/bus/pci/devices/` antes de rodar be
 | `rdna-boosts` GPU-red (`ub=1024`, A/B) | `213,93 s` (`3m 34s`) | `1.225,4 tok/s` | `2,34 s` GPU + `0,07 s` CPU | `736 ms` / `297–309 ms` | `4/4` (`3/4` PT 16k) |
 
 > **Nota (`ub=1024`):** em `chunk_size=1024`, o `<bos>` prepend nos chunks `c_start > 0` produz `1025` tokens, gerando `313` forwards extras de 1 único token sem saída (explicando `ubatches = 628` em `ub=1024` e `943` em `ub=512`). Mantenha **`--micro-batch 512`** como padrão; ajustar `chunk_size=1023` em iterações futuras elimina esse forward residual.
+
+### Modo 2 — Sessão Contínua / Persona (`llama-cls-v2-hybrid-sim`, `64` turnos / `68.308` tokens)
+
+Guia completo e comandos em [`PERSONA_HYBRID_MODE.md`](PERSONA_HYBRID_MODE.md).
+
+| Perfil | `64K` total | Turno normal | Pausa compact. (`mean`) | Decode / TTFT (`64K`) | VRAM total | Probes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Always-On` (`n_ctx=4096`)** | **`96,16 s`** | — | **`~1,50 s`** | **`68,0 tok/s`** / **`51,8 ms`** | **`15,21 GiB`** | **`8/8`** |
+| **`Hybrid 4K/2K` (`n_ctx=8192`)** ⭐ | `100,75 s` | **`726,6 ms`** (`43/64`) | `3,31 s` | **`66,0 tok/s`** / **`54,6 ms`** | `16,07 GiB` (`+0,86`) | **`8/8`** |
+| `Hybrid 16K/12K` (`n_ctx=20480`) | `142,90 s` (`6,75 s` em `8K`) | `853,0 ms` (`54/64`) | `9,68 s` | `39,0 tok/s` / `90,1 ms` | `18,65 GiB` (`+3,44`) | `7/8` (trunc. 24 tok) |

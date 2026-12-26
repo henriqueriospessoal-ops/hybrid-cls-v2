@@ -47,7 +47,11 @@ Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](h
 
 ### Port Nativo Forward-Only (`llamacpp-overlay/` — Vulkan & ROCm/HIP `gfx1200`)
 
-Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n`), o overlay [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MITNC-1.0`, **0 alterações em `ggml/`**) foi validado tanto no [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) (Vulkan, sem patch) quanto no [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (ROCm/HIP `gfx1200`, com kernel HIP de redução de logits na GPU):
+Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n`), o overlay [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MITNC-1.0`, **0 alterações em `ggml/`**) separa explicitamente **dois modos de uso** sobre [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) (Vulkan, sem patch) e [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (ROCm/HIP `gfx1200`, com kernel HIP de redução de logits na GPU):
+
+#### Modo 1 — Ingestão de Documentos / Contexto Massivo (`llama-cls-v2-bench`)
+
+Para ingerir documentos grandes de uma vez (até `256K` tokens, sem limitação de janela literal de `2K/4K`).
 
 - **Gemma 4 E4B-it `Q4_0` (`Vulkan0`):** **`16/16` (100%)** (`RULER 16k–64k` + `PT 16k`), **`1.275–1.348 tok/s`** (`~1,33×` vs PyTorch BF16), `mat ~229 ms`, SWA `max_logit_diff = 0.00000000`.
 - **Gemma 4 26B-A4B `Q4_0` — comparativo em `262.144` tokens (256K):**
@@ -62,7 +66,17 @@ Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n`), 
 
 > **Nota (`ub=1024` A/B):** `ruler_262144` fechou em **`213,93 s`** (`1.225,4 tok/s`, `4/4`, mas `3/4` em `pt_intrinsic_16k`) porque o `<bos>` prepend nos chunks `c_start > 0` transforma `1024` tokens em **`1025`**, disparando `313` forwards extras de 1 token sem saída (`ubatches=628` em `ub=1024` e `943` em `ub=512`). Por isso, **`--micro-batch 512`** é o padrão recomendado.
 
-- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json).
+#### Modo 2 — Sessão Contínua / Persona (`llama-cls-v2-hybrid-sim`)
+
+Para chat/assistentes multi-turno (`0 → 64K`), preservando as últimas mensagens literais em janela quente com compactação SWA-safe dos turnos antigos. Veja o guia dedicado em [`llamacpp-overlay/PERSONA_HYBRID_MODE.md`](llamacpp-overlay/PERSONA_HYBRID_MODE.md).
+
+| Perfil (`ROCm0,ROCm1`, `--gpu-reduce --micro-batch 512`) | `64K` total | Turno normal (`mean`) | Pausa compact. (`mean`) | Decode / TTFT (`64K`) | VRAM total | Probes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Always-On` (`n_ctx=4096`)** | **`96,16 s`** | — | **`~1,50 s`** | **`68,0 tok/s`** / **`51,8 ms`** | **`15,21 GiB`** | **`8/8` (`100%`)** |
+| **`Hybrid 4K/2K` (`n_ctx=8192`, recomendado p/ persona)** ⭐ | `100,75 s` | **`726,6 ms`** (`43/64`) | `3,31 s` | **`66,0 tok/s`** / **`54,6 ms`** | `16,07 GiB` (`+0,86 GiB`) | **`8/8` (`100%`)** |
+| `Hybrid 16K/12K` (`n_ctx=20480`) | `142,90 s` (`6,75 s` em `8K`) | `853,0 ms` (`54/64`) | `9,68 s` | `39,0 tok/s` / `90,1 ms` | `18,65 GiB` (`+3,44 GiB`) | `7/8` (trunc. 24 tok) |
+
+- Recibos: [m1_e4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_e4b/m1_e4b_q4_0_vulkan.json) · [m2_26b_a4b_q4_0_vulkan.json](benchmarks/results/llama_cpp_vulkan_26b_a4b/m2_26b_a4b_q4_0_vulkan.json) · [m3_26b_a4b_q4_0_rdna_rocm.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m3_26b_a4b_q4_0_rdna_rocm.json) · [m4_26b_a4b_q4_0_rdna_gpu_reduce.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m4_26b_a4b_q4_0_rdna_gpu_reduce.json) · [m5_hybrid_vs_always_on_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m5_hybrid_vs_always_on_64k.json) · [m6_hybrid_4k_2k_persona_64k.json](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/m6_hybrid_4k_2k_persona_64k.json).
 
 ---
 
