@@ -1577,8 +1577,16 @@ class AmbientSurprisalRouter:
                 extra_salience_flops=extra_salience_flops,
             )
             if intr_signals.is_calibrated:
+                ends_line: Optional[List[bool]] = None
+                if inferred_text is not None and offset_index is not None and L > 0:
+                    o_starts, o_ends = offset_index
+                    txt_len_nl = len(inferred_text)
+                    ends_line = [
+                        ("\n" in inferred_text[max(0, min(txt_len_nl, o_starts[i])) : max(0, min(txt_len_nl, o_ends[i]))])
+                        for i in range(L)
+                    ]
                 intrinsic_cands = self.semantic_extractor.extract_candidates(
-                    intr_signals, token_ids=tok_list
+                    intr_signals, token_ids=tok_list, ends_line=ends_line
                 )
 
         if salience_mode == "intrinsic":

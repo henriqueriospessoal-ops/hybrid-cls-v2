@@ -287,3 +287,55 @@ def test_q4_0_quant_dequant_roundtrip_and_experts_forward() -> None:
         assert cos_y > 0.985, f"T={n_tok} cosine too low: {cos_y}"
 
 
+def test_adaptive_expand_span_right_safe_and_newline_clamped() -> None:
+    from hybrid_cls_v2.semantic_salience import (
+        MinimalSemanticSalienceExtractor,
+        SemanticSalienceConfig,
+        TokenSalienceSignals,
+    )
+
+    cfg = SemanticSalienceConfig(
+        max_span_tokens=48,
+        expand_spike_bits=1.50,
+        expand_gap_bridge=4,
+        context_pad_tokens=3,
+        macro_window=24,
+        macro_min_bits=18.0,
+        enable_fork_axis=False,
+        enable_violation_axis=False,
+    )
+    ext = MinimalSemanticSalienceExtractor(cfg)
+
+    L = 103
+    line_start, line_end, center = 40, 73, 52
+    z = torch.zeros(L, dtype=torch.float32)
+    macro = z.clone()
+    macro[center] = 90.0
+    sig = TokenSalienceSignals(
+        surprisal_bits=torch.ones(L, dtype=torch.float32),
+        entropy_bits=torch.ones(L, dtype=torch.float32),
+        top2_mass=torch.full((L,), 0.5, dtype=torch.float32),
+        topk_mass=torch.full((L,), 0.8, dtype=torch.float32),
+        bimodal_fork=z.clone(),
+        oligomodal_fork=z.clone(),
+        fork_score=z.clone(),
+        violation_ratio=z.clone(),
+        excess_spike_bits=torch.full((L,), 3.0, dtype=torch.float32),
+        macro_excess_bits=macro,
+        micro_excess_bits=z.clone(),
+        is_noise=torch.zeros(L, dtype=torch.bool),
+        ambient_bpb=torch.ones(L, dtype=torch.float32),
+        is_calibrated=True,
+        extra_salience_flops=0.0,
+    )
+    ends_line = [False] * L
+    ends_line[39] = True
+    ends_line[72] = True
+
+    cands = ext.extract_candidates(sig, token_ids=[42] * L, ends_line=ends_line)
+    assert cands
+    assert cands[0].start_tok == line_start
+    assert cands[0].end_tok == line_end
+
+
+

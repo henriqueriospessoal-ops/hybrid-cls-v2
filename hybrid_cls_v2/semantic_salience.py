@@ -94,7 +94,7 @@ class SemanticSalienceConfig:
     expand_violation_floor: float = 6.0
     expand_gap_bridge: int = 4
     context_pad_tokens: int = 3
-    max_span_tokens: int = 40
+    max_span_tokens: int = 48
     max_merge_tokens: int = 64
     min_span_tokens: int = 3
     merge_adjacent_gap: int = 3
@@ -704,37 +704,63 @@ class MinimalSemanticSalienceExtractor:
         active_mask: List[bool],
         is_noise_list: List[bool],
         L: int,
+        ends_line: Optional[Sequence[bool]] = None,
     ) -> Tuple[int, int]:
-        """Adaptively expand a peak span across contiguous active tokens without clipping."""
+        """Adaptively expand a peak span right-safe first, bounded to newline boundaries when available."""
         cfg = self.config
-        t0 = max(0, center - core_half)
-        t1 = min(L, center + core_half + 1)
-
         max_w = int(cfg.max_span_tokens)
         bridge = int(cfg.expand_gap_bridge)
 
-        # Expand left while salient tokens continue (bridging short low-salience gaps like hyphens)
-        gap = 0
-        cursor = t0 - 1
-        best_left = t0
-        while cursor >= 0 and (t1 - cursor) <= max_w:
-            if is_noise_list[cursor]:
-                break
-            if active_mask[cursor]:
-                best_left = cursor
-                gap = 0
-            else:
-                gap += 1
-                if gap > bridge:
+        # Optional newline-aware clamping prevents bleeding into adjacent boilerplate lines
+        left_floor = 0
+        right_ceil = L
+        if ends_line is not None and len(ends_line) == L and L > 0:
+            c = max(0, min(L - 1, center))
+            line_start = 0
+            for i in range(c - 1, -1, -1):
+                if ends_line[i]:
+                    line_start = i + 1
                     break
-            cursor -= 1
-        t0 = best_left
+            line_end = L
+            for i in range(c, L):
+                if ends_line[i]:
+                    line_end = i + 1
+                    break
 
-        # Expand right similarly
+            if c - line_start >= 3:
+                left_floor = line_start
+            elif line_start > 0:
+                prev_line_start = 0
+                for i in range(line_start - 2, -1, -1):
+                    if ends_line[i]:
+                        prev_line_start = i + 1
+                        break
+                left_floor = max(prev_line_start, max(0, c - max_w // 3))
+
+            if line_end - c >= 4:
+                right_ceil = line_end
+            elif line_end < L:
+                next_line_end = L
+                for i in range(line_end, L):
+                    if ends_line[i]:
+                        next_line_end = i + 1
+                        break
+                right_ceil = min(next_line_end, L)
+
+        t0 = max(left_floor, center - core_half)
+        t1 = min(right_ceil, center + core_half + 1)
+        if t1 <= t0:
+            t0 = max(left_floor, min(center, max(left_floor, right_ceil - 1)))
+            t1 = min(right_ceil, t0 + 1)
+
+        max_right_first = max(core_half + 6, (max_w * 3) // 4)
+
+        # Pass 1 (Right-safe first): guarantee trailing passkeys/values on the right are
+        # never starved by active boilerplate on the left.
         gap = 0
         cursor = t1
         best_right = t1
-        while cursor < L and (cursor - t0) < max_w:
+        while cursor < right_ceil and (cursor - t0) < max_w and (cursor + 1 - center) <= max_right_first:
             if is_noise_list[cursor]:
                 break
             if active_mask[cursor]:
@@ -747,12 +773,51 @@ class MinimalSemanticSalienceExtractor:
             cursor += 1
         t1 = best_right
 
-        # Add compact context padding (enclosing subject / variable name / clause context)
+        # Pass 2 (Left with remaining budget, strictly >= left_floor)
+        gap = 0
+        cursor = t0 - 1
+        best_left = t0
+        while cursor >= left_floor and (t1 - cursor) <= max_w:
+            if is_noise_list[cursor]:
+                break
+            if active_mask[cursor]:
+                best_left = cursor
+                gap = 0
+            else:
+                gap += 1
+                if gap > bridge:
+                    break
+            cursor -= 1
+        t0 = best_left
+
+        # Pass 3 (Second right pass if spare budget remains, strictly <= right_ceil)
+        if (t1 - t0) < max_w:
+            gap = 0
+            cursor = t1
+            while cursor < right_ceil and (cursor - t0) < max_w:
+                if is_noise_list[cursor]:
+                    break
+                if active_mask[cursor]:
+                    best_right = cursor + 1
+                    gap = 0
+                else:
+                    gap += 1
+                    if gap > bridge:
+                        break
+                cursor += 1
+            t1 = best_right
+
+        # Add compact context padding (preferring right pad if right edge hit an active token)
         pad = int(cfg.context_pad_tokens)
-        pad_left = min(pad, max(0, (max_w - (t1 - t0)) // 2))
-        pad_right = min(pad, max(0, max_w - (t1 - t0) - pad_left))
-        t0 = max(0, t0 - pad_left)
-        t1 = min(L, t1 + pad_right)
+        right_hit_active = t1 < right_ceil and (not is_noise_list[t1]) and active_mask[t1]
+        if right_hit_active:
+            pad_right = min(pad, max(0, max_w - (t1 - t0)))
+            pad_left = min(pad, max(0, max_w - (t1 - t0) - pad_right))
+        else:
+            pad_left = min(pad, max(0, (max_w - (t1 - t0)) // 2))
+            pad_right = min(pad, max(0, max_w - (t1 - t0) - pad_left))
+        t0 = max(left_floor, t0 - pad_left)
+        t1 = min(right_ceil, t1 + pad_right)
 
         # Trim any Regime-3 noise edges strictly
         while t0 < t1 and is_noise_list[t0]:
@@ -765,6 +830,7 @@ class MinimalSemanticSalienceExtractor:
         self,
         signals: TokenSalienceSignals,
         token_ids: Optional[Sequence[int]] = None,
+        ends_line: Optional[Sequence[bool]] = None,
     ) -> List[CandidateSpan]:
         """Extract domain-general `CandidateSpan`s from 2-Axis (+ Violated-Expectation) signals.
 
@@ -814,7 +880,7 @@ class MinimalSemanticSalienceExtractor:
                 break
             bp = int(best_p.item())
             t0, t1 = self._adaptive_expand_span(
-                bp, core_half=min(8, max(3, cfg.macro_window // 3)), active_mask=active_mask, is_noise_list=noise_list, L=L
+                bp, core_half=min(8, max(3, cfg.macro_window // 3)), active_mask=active_mask, is_noise_list=noise_list, L=L, ends_line=ends_line
             )
             covered_macro[t0:t1] = True
             if t1 - t0 < int(cfg.min_span_tokens):
@@ -849,7 +915,7 @@ class MinimalSemanticSalienceExtractor:
                     break
                 bp = int(best_p.item())
                 t0, t1 = self._adaptive_expand_span(
-                    bp, core_half=2, active_mask=active_mask, is_noise_list=noise_list, L=L
+                    bp, core_half=2, active_mask=active_mask, is_noise_list=noise_list, L=L, ends_line=ends_line
                 )
                 covered_viol[t0:t1] = True
                 if t1 - t0 < int(cfg.min_span_tokens):
@@ -880,7 +946,7 @@ class MinimalSemanticSalienceExtractor:
                 break
             bp = int(best_p.item())
             t0, t1 = self._adaptive_expand_span(
-                bp, core_half=max(2, cfg.micro_window // 2), active_mask=active_mask, is_noise_list=noise_list, L=L
+                bp, core_half=max(2, cfg.micro_window // 2), active_mask=active_mask, is_noise_list=noise_list, L=L, ends_line=ends_line
             )
             covered_micro[t0:t1] = True
             if t1 - t0 < int(cfg.min_span_tokens):
@@ -922,7 +988,7 @@ class MinimalSemanticSalienceExtractor:
                     covered_fork[bp] = True
                     continue
                 t0, t1 = self._adaptive_expand_span(
-                    bp, core_half=2, active_mask=active_mask, is_noise_list=noise_list, L=L
+                    bp, core_half=2, active_mask=active_mask, is_noise_list=noise_list, L=L, ends_line=ends_line
                 )
                 covered_fork[t0:t1] = True
                 if t1 - t0 < int(cfg.min_span_tokens):
