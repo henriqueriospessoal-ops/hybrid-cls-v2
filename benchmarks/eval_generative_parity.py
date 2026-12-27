@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """End-to-End Generative Parity & Incremental Diff Benchmark for Hybrid CLS-v2.
 
 Directly compares Full O(L) KV-Cache vs. Hybrid CLS-v2 (fixed O(1) register) on:

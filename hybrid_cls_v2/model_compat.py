@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Model compatibility layer and synthetic Qwen4-MoE hybrid GQA + Gated DeltaNet mini-model.
 
 Provides:

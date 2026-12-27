@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Minimal Domain-General Semantic Hippocampus (Zero Regexes, Zero AST, Zero Language Lock-In).
 
 Model-intrinsic O(L) Stage-1 semantic salience detector that operates purely on the causal LM's

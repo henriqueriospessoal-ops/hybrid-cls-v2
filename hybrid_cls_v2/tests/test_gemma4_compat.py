@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Compatibility tests for Gemma 4 architecture and multi-GPU ROCm helpers."""
 
 from __future__ import annotations

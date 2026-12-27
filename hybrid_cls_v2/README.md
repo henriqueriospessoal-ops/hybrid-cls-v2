@@ -61,4 +61,4 @@ assert not result.should_escalate_to_ol
 
 ## License
 
-Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`, `LicenseRef-MITNC-1.0`)** — see [`LICENSE-MITNC-1.0`](LICENSE-MITNC-1.0). Permissive MIT-style rights (including commercial and research use) apply to everyone except Excluded Parties defined in Section 2.
+Licensed under the **MIT License** — see [`LICENSE`](LICENSE).

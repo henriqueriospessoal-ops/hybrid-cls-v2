@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Stage 1: O(L) 3-Regime Ambient Surprisal Router + Deterministic Polyglot SiteTable Extractor.
 
 Fixes Toy Flaws #2 & #4:

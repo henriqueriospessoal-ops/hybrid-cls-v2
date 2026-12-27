@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Smart Length & Reuse Serving Router for Hybrid CLS-v2.
 
 Automatically selects the strictly fastest, lowest-memory path per request:

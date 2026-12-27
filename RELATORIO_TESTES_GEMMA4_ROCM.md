@@ -227,7 +227,7 @@ Com a validação de que **`ttt_steps=0`** dispensa autograd/AdamW em inferênci
 
 ## 8. Fase 5 — `llama-cpp-rdna-boosts` (ROCm/HIP `gfx1200`) + Kernel HIP de Redução de Logits (`m3` e `m4`)
 
-Portando o mesmo módulo isolado em [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MITNC-1.0`) para o fork [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (`v20-9c6a37dab-r643`, commit `13c40ae26`), compilado em ROCm/HIP 7.1 para **`gfx1200`** (`--device ROCm0,ROCm1`, com `output.weight` na **`ROCm1`**, PCIe 4.0 x16):
+Portando o mesmo módulo isolado em [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MIT`) para o fork [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (`v20-9c6a37dab-r643`, commit `13c40ae26`), compilado em ROCm/HIP 7.1 para **`gfx1200`** (`--device ROCm0,ROCm1`, com `output.weight` na **`ROCm1`**, PCIe 4.0 x16):
 
 - **Baseline `rdna-boosts` CPU-reduce (`m3`):** já atingiu **`271,40 s` (`965,9 tok/s`)** em `262.144` tokens (`27/28 = 96,4%`; `4/4` em 256K; perda isolada em `ruler_131072 mk_niah_10`), mas ainda transferia **~262 GiB** de `t_logits` FP32 via PCIe e gastava **`30,71 s`** na redução em CPU.
 - **Redução de logits na GPU (`m4`, `--gpu-reduce`):**
@@ -393,7 +393,7 @@ Validamos os dois módulos `mmproj` disponíveis sobre o motor ROCm (`libmtmd.so
 
 ## 12. Índice de Artefatos e Recibos JSON
 
-### Overlay C++/HIP (`llamacpp-overlay/`, `MITNC-1.0`)
+### Overlay C++/HIP (`llamacpp-overlay/`, `MIT`)
 - [llamacpp-overlay/README.md](llamacpp-overlay/README.md) — Modo 1 (ingestão até 256K), build Vulkan / ROCm-HIP e créditos
 - [llamacpp-overlay/PERSONA_HYBRID_MODE.md](llamacpp-overlay/PERSONA_HYBRID_MODE.md) — Modo 2 (sessão contínua / persona `Hybrid 4K/2K`)
 - [llamacpp-overlay/patches/0001-gpu-logits-reduce.patch](llamacpp-overlay/patches/0001-gpu-logits-reduce.patch) — patch mínimo `llama_set_logits_dev_cb` (`+49 / -15`, `0` em `ggml/`)
@@ -441,6 +441,6 @@ Validamos os dois módulos `mmproj` disponíveis sobre o motor ROCm (`libmtmd.so
 ## 13. Próximos Passos Recomendados
 
 1. **Eliminar os 313 forwards residuais de 1 token:** ajustar `chunk_size=1023` (ou alinhar o tamanho com `prepend_bos`) para que cada chunk caiba em exatamente `1024` tokens (`ubatches = 315` em `ub=1024` e `630` em `ub=512`).
-2. **Publicar a branch `rocm-gemma4` com o overlay `MITNC-1.0`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).
+2. **Publicar a branch `rocm-gemma4` com o overlay `MIT`** e testar também a redução de logits na GPU no **Gemma 4 E4B-it `Q4_0`** e em outros modelos de vocabulário largo (`vocab >= 128k`).
 3. **~~Investigar o `0/4` do Gemma 4 12B em `ruler_262144`~~ (Resolvido em `m9`):** deduplicação de *boilerplate* antes do corte `max_candidates=64` + Pass 4 de completação à esquerda levaram o 12B de `4/11` para **`11/11` (`100%`)**, com regressão zero no 26B-A4B (`1.501,5 tok/s`).
 4. **Suíte `pytest` completa atualizada:** `43/43` aprovados após o backport de `_adaptive_expand_span` (direita-primeiro + corte por `\n`) em [semantic_salience.py](hybrid_cls_v2/semantic_salience.py) e [router.py](hybrid_cls_v2/router.py).

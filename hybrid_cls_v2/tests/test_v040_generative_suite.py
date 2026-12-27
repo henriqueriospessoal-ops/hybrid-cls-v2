@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """v0.4.0 Tests: End-to-End Generative Parity & Multi-Domain Benchmark Suite."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Stage 4: Calibrated O(1) Whole-Symbol Spill Boundary.
 
 Replaces saturated 128-bit overlapping 5-gram Bloom filters (which hit 100% decoy FPR

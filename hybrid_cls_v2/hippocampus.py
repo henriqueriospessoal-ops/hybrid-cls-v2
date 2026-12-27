@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Stage 3: Hippocampus Bounded Episodic Store (<= 10% of B) + Session-Cached MLA/INT4 KV.
 
 Fixes Toy Flaws #1 & #2:

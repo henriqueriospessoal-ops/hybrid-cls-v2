@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Tests & 4-Way Ablation Suite for the Minimal Domain-General Semantic Hippocampus.
 
 Verifies:
@@ -126,7 +126,7 @@ def test_zero_regex_zero_ast_architectural_purity():
     assert "regex" not in imported, "semantic_salience.py must NOT import `regex`!"
     assert "ast" not in imported, "semantic_salience.py must NOT import `ast`!"
     assert "re.compile" not in src
-    assert "SPDX-License-Identifier: LicenseRef-MITNC-1.0" in src
+    assert "SPDX-License-Identifier: MIT" in src
 
 
 def test_four_regime_mathematical_separation_bimodal_and_oligomodal():

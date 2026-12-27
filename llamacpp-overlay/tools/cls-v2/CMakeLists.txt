@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 # find system zlib for O(L) empirical entropy estimation (matches Python router.py zlib level-1)
 find_package(ZLIB REQUIRED)
 

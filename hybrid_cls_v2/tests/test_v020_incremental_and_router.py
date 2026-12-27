@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """v0.2.0 Tests: Incremental `update_diff()` (<2s commit updates) & `HybridServingRouter`."""
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 # Hybrid CLS-v2 — ROCm & Gemma 4 Fork
 
-Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) (`v0.5.0`, licença [`MITNC-1.0`](LICENSE) preservada integralmente) para **GPUs AMD ROCm (`gfx1200`)** e modelos **Gemma 4** (denso **E4B-it BF16** e MoE **26B-A4B-it QAT `Q4_0`**).
+Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) (`v0.5.0`, licença [`MIT`](LICENSE) preservada integralmente) para **GPUs AMD ROCm (`gfx1200`)** e modelos **Gemma 4** (denso **E4B-it BF16** e MoE **26B-A4B-it QAT `Q4_0`**).
 
 > 📄 **Relatório completo em português:** [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md)
-> 🧩 **Overlay C++/HIP (`llama.cpp` & `rdna-boosts`, `MITNC-1.0`):** [llamacpp-overlay/README.md](llamacpp-overlay/README.md)
+> 🧩 **Overlay C++/HIP (`llama.cpp` & `rdna-boosts`, `MIT`):** [llamacpp-overlay/README.md](llamacpp-overlay/README.md)
 > 📊 **Recibos JSON verificados:** [gemma4_e4b_rocm/](benchmarks/results/gemma4_e4b_rocm/) · [gemma4_26b_a4b_rocm/](benchmarks/results/gemma4_26b_a4b_rocm/) · [llama_cpp_vulkan_e4b/](benchmarks/results/llama_cpp_vulkan_e4b/) · [llama_cpp_vulkan_26b_a4b/](benchmarks/results/llama_cpp_vulkan_26b_a4b/) · [llama_cpp_rdna_boosts_26b_a4b/](benchmarks/results/llama_cpp_rdna_boosts_26b_a4b/) · [llama_cpp_rdna_boosts_12b/](benchmarks/results/llama_cpp_rdna_boosts_12b/)
 
 ---
@@ -47,7 +47,7 @@ Este fork estende o repositório upstream [`Symbolia-Assurance/hybrid-cls-v2`](h
 
 ### Port Nativo Forward-Only (`llamacpp-overlay/` — Vulkan & ROCm/HIP `gfx1200`)
 
-Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n`), o overlay [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MITNC-1.0`, **0 alterações em `ggml/`**) separa explicitamente **dois modos de uso** sobre [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) (Vulkan, sem patch) e [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (ROCm/HIP `gfx1200`, com kernel HIP de redução de logits na GPU):
+Com `ttt_steps=0` + Stage 1 v2 (expansão direita-primeiro com corte por `\n`), o overlay [`llamacpp-overlay/`](llamacpp-overlay/README.md) (`MIT`, **0 alterações em `ggml/`**) separa explicitamente **dois modos de uso** sobre [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) (Vulkan, sem patch) e [`stew675/llama-cpp-rdna-boosts`](https://github.com/stew675/llama-cpp-rdna-boosts) (ROCm/HIP `gfx1200`, com kernel HIP de redução de logits na GPU):
 
 #### Modo 1 — Ingestão de Documentos / Contexto Massivo (`llama-cls-v2-bench`)
 

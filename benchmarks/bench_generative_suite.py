@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Comprehensive End-to-End Generative Parity & Multi-Domain Benchmark Suite (Hybrid CLS-v2 v0.4.0).
 
 Compares three baselines head-to-head using real greedy token generation:

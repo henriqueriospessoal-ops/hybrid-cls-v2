@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// SPDX-License-Identifier: MIT
 // Multi-turn KV-cache simulator comparing:
 //   Mode A (always-on): CLS-v2 compaction on every turn.
 //   Mode B (hybrid):    uncompressed KV up to --hot-trigger (default 16384),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 # Apply the Hybrid CLS-v2 C++/HIP overlay onto a llama.cpp or llama-cpp-rdna-boosts checkout.
 
 set -euo pipefail

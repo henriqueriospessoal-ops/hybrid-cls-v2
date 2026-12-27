@@ -1,6 +1,6 @@
 # Modo 2 — Sessão Contínua / Persona (`llama-cls-v2-hybrid-sim`)
 
-> **Licença:** [`MITNC-1.0`](../LICENSE) (`LicenseRef-MITNC-1.0`).
+> **Licença:** [`MIT`](../LICENSE).
 > Este guia cobre o **Modo 2 (sessões multi-turno interativas / persona)**. Para ingestão em lote de documentos longos (até `256K` tokens), veja o **Modo 1 (`llama-cls-v2-bench`)** em [`README.md`](README.md).
 
 ---

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// SPDX-License-Identifier: MIT
 #include "cls_v2_engine.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"

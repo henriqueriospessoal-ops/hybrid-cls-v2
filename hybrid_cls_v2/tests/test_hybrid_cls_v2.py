@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Comprehensive pytest suite for Hybrid CLS-v2 O(1) Constant-Memory KV-Cache.
 
 Validates all 4 stages, Qwen4-35B-A3B hybrid DeltaNet+GQA architectural compliance,

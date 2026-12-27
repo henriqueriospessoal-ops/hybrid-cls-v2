@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Streaming Q4_0 (group_size=32) forward-only loader for Gemma 4 MoE checkpoints.
 
 Designed for memory-constrained hosts (e.g., 30 GiB system RAM, 2x 16 GiB ROCm GPUs)

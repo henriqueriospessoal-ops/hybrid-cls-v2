@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# SPDX-License-Identifier: MIT
 """Hybrid CLS-v2: O(1) Constant-Memory KV-Cache & Fast-Weight Prefill Engine.
 
 Public API exports:

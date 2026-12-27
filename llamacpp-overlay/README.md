@@ -1,6 +1,6 @@
 # Hybrid CLS-v2 — `llama.cpp` Overlay (C++17 / HIP)
 
-> **Licença:** Todo o código autoral neste diretório (`llamacpp-overlay/`) é distribuído sob a licença **`MITNC-1.0`** (`LicenseRef-MITNC-1.0`, veja [`../LICENSE`](../LICENSE)).
+> **Licença:** Todo o código autoral neste diretório (`llamacpp-overlay/`) é distribuído sob a licença **`MIT`** (veja [`../LICENSE`](../LICENSE)).
 >
 > **Créditos e Projetos Base (não incluídos aqui):**
 > - [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) — runtime base para build **Vulkan** (zero alterações em `src/` ou `ggml/`).
