@@ -19,6 +19,8 @@ class HipLogitsReducer;
 struct CLSV2EngineConfig {
     std::string model_path;
     std::string devices_csv = "Vulkan0"; // e.g. "Vulkan0" or "Vulkan1,Vulkan0"
+    std::string tensor_split_csv;        // optional e.g. "70,30"
+    int32_t main_gpu = 0;
     int32_t n_gpu_layers = 99;
     uint32_t n_ctx = 4096;
     int32_t chunk_size = 1024;
@@ -27,6 +29,8 @@ struct CLSV2EngineConfig {
     int bloom_bytes = 128;
     bool use_mmap = true;
     bool gpu_reduce = true; // Use HIP on-device logits reduction when CLS_V2_HAS_HIP is enabled
+    bool kv_q4_0 = false;   // Experimental q4_0 K/V cache
+    int flash_attn = -1;    // -1=auto, 0=off, 1=on
     SalienceConfig salience;
 };
 

@@ -112,11 +112,24 @@ CLSV2Engine::CLSV2Engine(const CLSV2EngineConfig & cfg) : cfg_(cfg) {
     llama_model_params mparams = llama_model_default_params();
     mparams.n_gpu_layers = cfg_.n_gpu_layers;
     mparams.load_mode = cfg_.use_mmap ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;
+    std::vector<float> tensor_splits;
     if (!device_ptrs_.empty()) {
         const size_t n_devs = device_ptrs_.size() - 1;
         mparams.devices = device_ptrs_.data();
         mparams.split_mode = (n_devs >= 2) ? LLAMA_SPLIT_MODE_LAYER : LLAMA_SPLIT_MODE_NONE;
-        mparams.main_gpu = 0;
+        mparams.main_gpu = cfg_.main_gpu;
+        if (!cfg_.tensor_split_csv.empty() && n_devs >= 2) {
+            auto parts = split_csv(cfg_.tensor_split_csv);
+            for (const auto & p : parts) {
+                tensor_splits.push_back(std::stof(p));
+            }
+            if (tensor_splits.size() == n_devs) {
+                mparams.tensor_split = tensor_splits.data();
+            } else {
+                std::fprintf(stderr, "[cls-v2] Warning: tensor_split count (%zu) != device count (%zu); ignoring.\n",
+                             tensor_splits.size(), n_devs);
+            }
+        }
     }
 
     model_ = llama_model_load_from_file(cfg_.model_path.c_str(), mparams);
@@ -138,7 +151,17 @@ CLSV2Engine::CLSV2Engine(const CLSV2EngineConfig & cfg) : cfg_(cfg) {
     cparams.n_seq_max = 2;
     cparams.n_threads = cfg_.n_threads;
     cparams.n_threads_batch = cfg_.n_threads;
-    cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
+    if (cfg_.flash_attn == 1) {
+        cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+    } else if (cfg_.flash_attn == 0) {
+        cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
+    } else {
+        cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
+    }
+    if (cfg_.kv_q4_0) {
+        cparams.type_k = GGML_TYPE_Q4_0;
+        cparams.type_v = GGML_TYPE_Q4_0;
+    }
     cparams.offload_kqv = true;
     cparams.swa_full = true;    // Required so SWA prefix stays intact across seq_cp
     cparams.kv_unified = true;  // Makes seq_cp(0 -> 1) zero-copy and bumps seq_count to 2
@@ -162,10 +185,14 @@ CLSV2Engine::CLSV2Engine(const CLSV2EngineConfig & cfg) : cfg_(cfg) {
     const int gpu_reduce_flag = 0;
 #endif
 
+    const char * fa_str = (cfg_.flash_attn == 1) ? "on" : ((cfg_.flash_attn == 0) ? "off" : "auto");
     std::fprintf(stderr,
-        "[cls-v2] Loaded model: n_vocab=%d bos=%d devices=%s n_ctx=%u ubatch=%u n_outputs_max=%u swa_full=1 kv_unified=1 gpu_reduce=%d\n",
+        "[cls-v2] Loaded model: n_vocab=%d bos=%d devices=%s split=%s main_gpu=%d n_ctx=%u ubatch=%u n_outputs_max=%u kv=%s fa=%s swa_full=1 kv_unified=1 gpu_reduce=%d\n",
         n_vocab_, static_cast<int>(bos_tok_), loaded_devices_.empty() ? "auto" : loaded_devices_.c_str(),
-        cparams.n_ctx, cparams.n_ubatch, cparams.n_outputs_max, gpu_reduce_flag);
+        cfg_.tensor_split_csv.empty() ? "auto" : cfg_.tensor_split_csv.c_str(),
+        cfg_.main_gpu,
+        cparams.n_ctx, cparams.n_ubatch, cparams.n_outputs_max,
+        cfg_.kv_q4_0 ? "q4_0" : "f16", fa_str, gpu_reduce_flag);
 }
 
 CLSV2Engine::~CLSV2Engine() {

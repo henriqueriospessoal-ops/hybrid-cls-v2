@@ -686,6 +686,15 @@ int main(int argc, char ** argv) {
         };
         if (arg == "--model") cfg.model_path = next();
         else if (arg == "--device") cfg.devices_csv = next();
+        else if (arg == "--tensor-split") cfg.tensor_split_csv = next();
+        else if (arg == "--main-gpu") cfg.main_gpu = std::stoi(next());
+        else if (arg == "--kv-q4") cfg.kv_q4_0 = true;
+        else if (arg == "--fa") {
+            std::string fv = next();
+            if (fv == "on" || fv == "1") cfg.flash_attn = 1;
+            else if (fv == "off" || fv == "0") cfg.flash_attn = 0;
+            else cfg.flash_attn = -1;
+        }
         else if (arg == "--mode") mode = next();
         else if (arg == "--scenario") scenario = next();
         else if (arg == "--fixture") fixture_path = next();
