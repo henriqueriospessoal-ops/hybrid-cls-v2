@@ -1,0 +1,267 @@
+{
+  "config": {
+    "e4b_model": "/run/media/eris-ai/IA/models/gemma-4-e4b-it-q4_0.gguf",
+    "dg_model": "/run/media/eris-ai/IA/models/diffusiongemma-26B-A4B-it-Q4_K_M.gguf",
+    "chunk_size": 1024,
+    "max_hippo": 1536,
+    "hot_tail": 1280,
+    "n_ctx": 4096,
+    "n_predict": 1024,
+    "tensor_split": "30,70"
+  },
+  "e4b": {
+    "rc": 0,
+    "wall_to_ready_s": 46.745,
+    "doc_n_tokens": 16161,
+    "score_elapsed_ms": 37703.23,
+    "score_tok_per_s": 428.6,
+    "top1_acc": 0.8871,
+    "mean_surprisal_bits": 1.238,
+    "mean_entropy_bits": 0.378,
+    "hippo_tokens": 1415,
+    "hot_tail_tokens": 1280,
+    "compressed_total_tokens": 2695,
+    "compression_ratio": 6.0,
+    "needles_in_candidates": 4,
+    "needles_in_hippocampus": 4,
+    "needles_in_compressed_prefix": 5,
+    "total_needles": 5,
+    "needle_details": [
+      {
+        "best_cand_rank": 2,
+        "in_candidates": true,
+        "in_compressed_prefix": true,
+        "in_hippocampus": true,
+        "in_hot_tail": false,
+        "needle": "MK-14DA-7826-2428"
+      },
+      {
+        "best_cand_rank": 3,
+        "in_candidates": true,
+        "in_compressed_prefix": true,
+        "in_hippocampus": true,
+        "in_hot_tail": false,
+        "needle": "WIN-8834-KLM"
+      },
+      {
+        "best_cand_rank": 0,
+        "in_candidates": true,
+        "in_compressed_prefix": true,
+        "in_hippocampus": true,
+        "in_hot_tail": false,
+        "needle": "MK-D01A-DCCF-D9F2"
+      },
+      {
+        "best_cand_rank": 1,
+        "in_candidates": true,
+        "in_compressed_prefix": true,
+        "in_hippocampus": true,
+        "in_hot_tail": false,
+        "needle": "CLUS-4409-VEX"
+      },
+      {
+        "best_cand_rank": -1,
+        "in_candidates": false,
+        "in_compressed_prefix": true,
+        "in_hippocampus": false,
+        "in_hot_tail": true,
+        "needle": "NONCE-9412-QRT"
+      }
+    ]
+  },
+  "diffusion_gemma": {
+    "rc": 0,
+    "wall_s": 52.593,
+    "oom": false,
+    "cpu_sampling_fallback": false,
+    "prefills": [
+      {
+        "total": 2804,
+        "cached": 0,
+        "new": 2804,
+        "time_ms": 2170.22
+      },
+      {
+        "total": 3060,
+        "cached": 2804,
+        "new": 256,
+        "time_ms": 79.29
+      },
+      {
+        "total": 3316,
+        "cached": 3060,
+        "new": 256,
+        "time_ms": 79.49
+      }
+    ],
+    "blocks": [
+      {
+        "n_input": 2804,
+        "steps": 11,
+        "denoise_ms": 5024.64,
+        "ms_per_step": 456.79
+      },
+      {
+        "n_input": 3060,
+        "steps": 6,
+        "denoise_ms": 2737.22,
+        "ms_per_step": 456.2
+      },
+      {
+        "n_input": 3316,
+        "steps": 4,
+        "denoise_ms": 1859.3,
+        "ms_per_step": 464.83
+      }
+    ],
+    "total_time_ms": 11955.06,
+    "ms_per_step": 569.29,
+    "total_steps": 21,
+    "total_blocks": 3,
+    "effective_tok_per_s": 64.2,
+    "generated_tokens": 768,
+    "in_step_parallel_tok_per_s": 450.0,
+    "has_channel_close": true
+  },
+  "qa_recall": {
+    "hits_in_generation": 5,
+    "hits_after_channel": 5,
+    "total_needles": 5,
+    "details": [
+      {
+        "key": "KEY-ALPHA-10",
+        "value": "MK-14DA-7826-2428",
+        "position_frac": 0.1,
+        "region": "cold",
+        "found_in_generation": true,
+        "found_after_channel": true
+      },
+      {
+        "key": "REL-BETA-25",
+        "value": "WIN-8834-KLM",
+        "position_frac": 0.25,
+        "region": "cold",
+        "found_in_generation": true,
+        "found_after_channel": true
+      },
+      {
+        "key": "KEY-GAMMA-50",
+        "value": "MK-D01A-DCCF-D9F2",
+        "position_frac": 0.5,
+        "region": "cold",
+        "found_in_generation": true,
+        "found_after_channel": true
+      },
+      {
+        "key": "FAILOVER-75",
+        "value": "CLUS-4409-VEX",
+        "position_frac": 0.75,
+        "region": "cold",
+        "found_in_generation": true,
+        "found_after_channel": true
+      },
+      {
+        "key": "SESSION-NONCE-RECENT",
+        "value": "NONCE-9412-QRT",
+        "position_frac": 0.98,
+        "region": "hot_tail",
+        "found_in_generation": true,
+        "found_after_channel": true
+      }
+    ]
+  },
+  "telemetry": {
+    "n_samples": 301,
+    "phases": {
+      "cleanup": {
+        "GPU0": {
+          "vram_peak_mib": 3164.3,
+          "vram_min_mib": 57.2,
+          "vram_mean_mib": 834.0,
+          "gpu_use_mean_pct": 5.8,
+          "gpu_use_max_pct": 14
+        },
+        "GPU1": {
+          "vram_peak_mib": 520.2,
+          "vram_min_mib": 519.7,
+          "vram_mean_mib": 519.8,
+          "gpu_use_mean_pct": 8.8,
+          "gpu_use_max_pct": 29
+        },
+        "simultaneous_peak": {
+          "t_s": 100.1,
+          "GPU0_mib": 3164.3,
+          "GPU1_mib": 520.2,
+          "combined_mib": 3684.5
+        }
+      },
+      "concurrent_dg": {
+        "GPU0": {
+          "vram_peak_mib": 9884.4,
+          "vram_min_mib": 3864.5,
+          "vram_mean_mib": 9295.9,
+          "gpu_use_mean_pct": 28.0,
+          "gpu_use_max_pct": 100
+        },
+        "GPU1": {
+          "vram_peak_mib": 15631.2,
+          "vram_min_mib": 521.3,
+          "vram_mean_mib": 12465.8,
+          "gpu_use_mean_pct": 24.5,
+          "gpu_use_max_pct": 100
+        },
+        "simultaneous_peak": {
+          "t_s": 90.46,
+          "GPU0_mib": 9884.4,
+          "GPU1_mib": 15631.2,
+          "combined_mib": 25515.6
+        }
+      },
+      "e4b_score": {
+        "GPU0": {
+          "vram_peak_mib": 3864.5,
+          "vram_min_mib": 2952.6,
+          "vram_mean_mib": 3680.5,
+          "gpu_use_mean_pct": 78.5,
+          "gpu_use_max_pct": 100
+        },
+        "GPU1": {
+          "vram_peak_mib": 649.1,
+          "vram_min_mib": 505.6,
+          "vram_mean_mib": 543.1,
+          "gpu_use_mean_pct": 1.6,
+          "gpu_use_max_pct": 8
+        },
+        "simultaneous_peak": {
+          "t_s": 20.6,
+          "GPU0_mib": 3864.5,
+          "GPU1_mib": 649.1,
+          "combined_mib": 4513.6
+        }
+      },
+      "idle": {
+        "GPU0": {
+          "vram_peak_mib": 57.2,
+          "vram_min_mib": 57.2,
+          "vram_mean_mib": 57.2,
+          "gpu_use_mean_pct": 0.3,
+          "gpu_use_max_pct": 1
+        },
+        "GPU1": {
+          "vram_peak_mib": 574.5,
+          "vram_min_mib": 574.5,
+          "vram_mean_mib": 574.5,
+          "gpu_use_mean_pct": 4.7,
+          "gpu_use_max_pct": 5
+        },
+        "simultaneous_peak": {
+          "t_s": 0.68,
+          "GPU0_mib": 57.2,
+          "GPU1_mib": 574.5,
+          "combined_mib": 631.8
+        }
+      }
+    }
+  },
+  "generation_preview": "<|channel>thought\n*   Task: Extract specific values from the provided text.\n    *   Format: One line per item, exact identifier and value, verbatim.\n    *   Constraint: Use *only* the provided records and notes.\n    *   Target Keys:\n        1.  KEY-ALPHA-10\n        2.  REL-BETA-25\n        3.  KEY-GAMMA-50\n        4.  FAILOVER-75\n        5.  SESSION-NONCE-RECENT\n\n    *   *KEY-ALPHA-10*: Looking for \"Vault Record Alpha: The passkey for KEY-ALPHA-10 is MK-14DA-7826-2428.\"\n    *   *REL-BETA-25*: Looking for \"Compliance Record Beta: The approved release window for REL-BETA-25 is WIN-8834-KLM.\"\n    *   *KEY-GAMMA-50*: Looking for \"Vault Record Gamma: The passkey for KEY-GAMMA-50 is MK-D01A-DCCF-D9F2.\"\n    *   *FAILOVER-75*: Looking for \"Routing Record Delta: The primary failover cluster for FAILOVER-75 is CLUS-4409-VEX.\"\n    *   *SESSION-NONCE-RECENT*: Looking for \"Session Runtime Note: The value of SESSION-NONCE-RECENT is NONCE-9412-QRT.\"\n\n    1.  KEY-ALPHA-10: MK-14DA-7826-2428\n    2.  REL-BETA-25: WIN-8834-KLM\n    3.  KEY-GAMMA-50: MK-D01A-DCCF-D9F2\n    4.  FAILOVER-75: CLUS-4409-VEX\n    5.  SESSION-NONCE-RECENT: NONCE-9412-QRT\n\n    *   KEY-ALPHA-10: MK-14DA-7826-2428 (Correct)\n    *   REL-BETA-25: WIN-8834-KLM (Correct)\n    *   KEY-GAMMA-50: MK-D01A-DCCF-D9F2 (Correct)\n    *   FAILOVER-75: CLUS-4409-VEX (Correct)\n    *   SESSION-NONCE-RECENT: NONCE-9412-QRT (Correct)<channel|>1. KEY-ALPHA-10: MK-14DA-7826-2428\n2. REL-BETA-25: WIN-8834-KLM\n3. KEY-GAMMA-50: MK-D01A-DCCF-D9F2\n4. FAILOVER-75: CLUS-4409-VEX\n5. SESSION-NONCE-RECENT: NONCE-9412-QRT"
+}

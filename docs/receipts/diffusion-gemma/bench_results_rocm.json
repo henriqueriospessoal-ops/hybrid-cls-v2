@@ -1,0 +1,1259 @@
+{
+  "best_split": "30,70",
+  "results": [
+    {
+      "name": "sweep_short_fa_on_20_80",
+      "tensor_split": "20,80",
+      "fa_mode": "on",
+      "n_ctx_arg": 4096,
+      "n_predict": 1280,
+      "returncode": -6,
+      "oom": true,
+      "wall_s": 49.89,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 4096
+      },
+      "prefills": [
+        {
+          "total": 209,
+          "cached": 0,
+          "new": 209,
+          "time_ms": 8501.34
+        }
+      ],
+      "blocks": [],
+      "avg_steps_per_block": null,
+      "total_ms": null,
+      "overall_ms_per_step": null,
+      "total_steps": null,
+      "blocks_done": null,
+      "eff_tok_s": null,
+      "gen_toks": null,
+      "par_tok_s": null,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 4315.0,
+          "vram_post_prefill_mib": 4393.3,
+          "vram_peak_mib": 4393.8,
+          "gpu_use_mean_pct_all": 12.2,
+          "gpu_use_mean_pct_denoise": 3.4,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 15,
+          "n_samples": 138
+        },
+        "GPU1": {
+          "vram_idle_mib": 448.9,
+          "vram_post_load_mib": 16248.2,
+          "vram_post_prefill_mib": 16267.0,
+          "vram_peak_mib": 16278.1,
+          "gpu_use_mean_pct_all": 21.6,
+          "gpu_use_mean_pct_denoise": 69.7,
+          "gpu_use_min_pct_denoise": 4,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 138
+        }
+      },
+      "alerts": [
+        "OOM_DETECTED",
+        "LOW_VRAM_WARNING"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/sweep_short_fa_on_20_80.log"
+    },
+    {
+      "name": "sweep_short_fa_on_25_75",
+      "tensor_split": "25,75",
+      "fa_mode": "on",
+      "n_ctx_arg": 4096,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 119.29,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 4096
+      },
+      "prefills": [
+        {
+          "total": 209,
+          "cached": 0,
+          "new": 209,
+          "time_ms": 894.62
+        },
+        {
+          "total": 465,
+          "cached": 209,
+          "new": 256,
+          "time_ms": 255.44
+        },
+        {
+          "total": 721,
+          "cached": 465,
+          "new": 256,
+          "time_ms": 1869.23
+        },
+        {
+          "total": 977,
+          "cached": 721,
+          "new": 256,
+          "time_ms": 342.35
+        },
+        {
+          "total": 1233,
+          "cached": 977,
+          "new": 256,
+          "time_ms": 367.72
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 209,
+          "steps": 16,
+          "denoise_ms": 14878.94,
+          "ms_per_step": 929.93
+        },
+        {
+          "n_input": 465,
+          "steps": 24,
+          "denoise_ms": 17600.06,
+          "ms_per_step": 733.34
+        },
+        {
+          "n_input": 721,
+          "steps": 20,
+          "denoise_ms": 14575.71,
+          "ms_per_step": 728.79
+        },
+        {
+          "n_input": 977,
+          "steps": 22,
+          "denoise_ms": 14117.8,
+          "ms_per_step": 641.72
+        },
+        {
+          "n_input": 1233,
+          "steps": 22,
+          "denoise_ms": 14921.24,
+          "ms_per_step": 678.24
+        }
+      ],
+      "avg_steps_per_block": 20.8,
+      "total_ms": 79824.82,
+      "overall_ms_per_step": 767.55,
+      "total_steps": 104,
+      "blocks_done": 5,
+      "eff_tok_s": 16.0,
+      "gen_toks": 1280,
+      "par_tok_s": 334.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 4826.9,
+          "vram_post_prefill_mib": 4895.3,
+          "vram_peak_mib": 4904.0,
+          "gpu_use_mean_pct_all": 30.4,
+          "gpu_use_mean_pct_denoise": 38.2,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 324
+        },
+        "GPU1": {
+          "vram_idle_mib": 434.3,
+          "vram_post_load_mib": 16023.5,
+          "vram_post_prefill_mib": 16163.2,
+          "vram_peak_mib": 16294.9,
+          "gpu_use_mean_pct_all": 49.0,
+          "gpu_use_mean_pct_denoise": 71.6,
+          "gpu_use_min_pct_denoise": 1,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 324
+        }
+      },
+      "alerts": [
+        "LOW_VRAM_WARNING",
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/sweep_short_fa_on_25_75.log"
+    },
+    {
+      "name": "sweep_short_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 4096,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 106.72,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 4096
+      },
+      "prefills": [
+        {
+          "total": 209,
+          "cached": 0,
+          "new": 209,
+          "time_ms": 892.02
+        },
+        {
+          "total": 465,
+          "cached": 209,
+          "new": 256,
+          "time_ms": 261.84
+        },
+        {
+          "total": 721,
+          "cached": 465,
+          "new": 256,
+          "time_ms": 289.21
+        },
+        {
+          "total": 977,
+          "cached": 721,
+          "new": 256,
+          "time_ms": 334.81
+        },
+        {
+          "total": 1233,
+          "cached": 977,
+          "new": 256,
+          "time_ms": 378.85
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 209,
+          "steps": 16,
+          "denoise_ms": 8643.21,
+          "ms_per_step": 540.2
+        },
+        {
+          "n_input": 465,
+          "steps": 24,
+          "denoise_ms": 13747.52,
+          "ms_per_step": 572.81
+        },
+        {
+          "n_input": 721,
+          "steps": 20,
+          "denoise_ms": 12216.16,
+          "ms_per_step": 610.81
+        },
+        {
+          "n_input": 977,
+          "steps": 22,
+          "denoise_ms": 14247.68,
+          "ms_per_step": 647.62
+        },
+        {
+          "n_input": 1233,
+          "steps": 22,
+          "denoise_ms": 15000.13,
+          "ms_per_step": 681.82
+        }
+      ],
+      "avg_steps_per_block": 20.8,
+      "total_ms": 66013.0,
+      "overall_ms_per_step": 634.74,
+      "total_steps": 104,
+      "blocks_done": 5,
+      "eff_tok_s": 19.4,
+      "gen_toks": 1280,
+      "par_tok_s": 403.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 5913.0,
+          "vram_post_prefill_mib": 5991.3,
+          "vram_peak_mib": 6000.0,
+          "gpu_use_mean_pct_all": 36.1,
+          "gpu_use_mean_pct_denoise": 47.2,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 293
+        },
+        "GPU1": {
+          "vram_idle_mib": 245.2,
+          "vram_post_load_mib": 14778.4,
+          "vram_post_prefill_mib": 14918.1,
+          "vram_peak_mib": 15312.5,
+          "gpu_use_mean_pct_all": 44.5,
+          "gpu_use_mean_pct_denoise": 70.7,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 293
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK",
+        "STEP_LATENCY_GROWTH_26.2PCT"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/sweep_short_fa_on_30_70.log"
+    },
+    {
+      "name": "ab_short_fa_off_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "off",
+      "n_ctx_arg": 4096,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 88.24,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 4096
+      },
+      "prefills": [
+        {
+          "total": 209,
+          "cached": 0,
+          "new": 209,
+          "time_ms": 675.15
+        },
+        {
+          "total": 465,
+          "cached": 209,
+          "new": 256,
+          "time_ms": 74.51
+        },
+        {
+          "total": 721,
+          "cached": 465,
+          "new": 256,
+          "time_ms": 13.05
+        },
+        {
+          "total": 977,
+          "cached": 721,
+          "new": 256,
+          "time_ms": 82.9
+        },
+        {
+          "total": 1233,
+          "cached": 977,
+          "new": 256,
+          "time_ms": 87.7
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 209,
+          "steps": 17,
+          "denoise_ms": 7435.94,
+          "ms_per_step": 437.41
+        },
+        {
+          "n_input": 465,
+          "steps": 16,
+          "denoise_ms": 7129.71,
+          "ms_per_step": 445.61
+        },
+        {
+          "n_input": 721,
+          "steps": 19,
+          "denoise_ms": 8736.26,
+          "ms_per_step": 459.8
+        },
+        {
+          "n_input": 977,
+          "steps": 22,
+          "denoise_ms": 10312.93,
+          "ms_per_step": 468.77
+        },
+        {
+          "n_input": 1233,
+          "steps": 27,
+          "denoise_ms": 12940.04,
+          "ms_per_step": 479.26
+        }
+      ],
+      "avg_steps_per_block": 20.2,
+      "total_ms": 47489.78,
+      "overall_ms_per_step": 470.2,
+      "total_steps": 101,
+      "blocks_done": 5,
+      "eff_tok_s": 27.0,
+      "gen_toks": 1280,
+      "par_tok_s": 544.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6275.7,
+          "vram_post_prefill_mib": 6287.1,
+          "vram_peak_mib": 6310.4,
+          "gpu_use_mean_pct_all": 41.9,
+          "gpu_use_mean_pct_denoise": 61.6,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 250
+        },
+        "GPU1": {
+          "vram_idle_mib": 287.7,
+          "vram_post_load_mib": 15358.4,
+          "vram_post_prefill_mib": 15871.9,
+          "vram_peak_mib": 15872.1,
+          "gpu_use_mean_pct_all": 54.8,
+          "gpu_use_mean_pct_denoise": 98.0,
+          "gpu_use_min_pct_denoise": 10,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 250
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/ab_short_fa_off_30_70.log"
+    },
+    {
+      "name": "ab_long_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 6144,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 70.44,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 6144
+      },
+      "prefills": [
+        {
+          "total": 5640,
+          "cached": 0,
+          "new": 5640,
+          "time_ms": 6239.84
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 5640,
+          "steps": 18,
+          "denoise_ms": 23426.35,
+          "ms_per_step": 1301.46
+        }
+      ],
+      "avg_steps_per_block": 18.0,
+      "total_ms": 29673.69,
+      "overall_ms_per_step": 1648.54,
+      "total_steps": 18,
+      "blocks_done": 1,
+      "eff_tok_s": 8.6,
+      "gen_toks": 256,
+      "par_tok_s": 155.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6130.8,
+          "vram_post_prefill_mib": 6389.5,
+          "vram_peak_mib": 6444.7,
+          "gpu_use_mean_pct_all": 23.9,
+          "gpu_use_mean_pct_denoise": 30.1,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 195
+        },
+        "GPU1": {
+          "vram_idle_mib": 287.7,
+          "vram_post_load_mib": 15066.5,
+          "vram_post_prefill_mib": 15314.4,
+          "vram_peak_mib": 15763.2,
+          "gpu_use_mean_pct_all": 25.1,
+          "gpu_use_mean_pct_denoise": 50.3,
+          "gpu_use_min_pct_denoise": 3,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 195
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/ab_long_fa_on_30_70.log"
+    },
+    {
+      "name": "ab_long_fa_off_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "off",
+      "n_ctx_arg": 6144,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 73.88,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 6144
+      },
+      "prefills": [
+        {
+          "total": 5640,
+          "cached": 0,
+          "new": 5640,
+          "time_ms": 8328.24
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 5640,
+          "steps": 19,
+          "denoise_ms": 24738.44,
+          "ms_per_step": 1302.02
+        }
+      ],
+      "avg_steps_per_block": 19.0,
+      "total_ms": 33074.08,
+      "overall_ms_per_step": 1740.74,
+      "total_steps": 19,
+      "blocks_done": 1,
+      "eff_tok_s": 7.7,
+      "gen_toks": 256,
+      "par_tok_s": 147.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6585.8,
+          "vram_post_prefill_mib": 6990.0,
+          "vram_peak_mib": 6990.6,
+          "gpu_use_mean_pct_all": 27.6,
+          "gpu_use_mean_pct_denoise": 38.2,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 209
+        },
+        "GPU1": {
+          "vram_idle_mib": 287.7,
+          "vram_post_load_mib": 15934.4,
+          "vram_post_prefill_mib": 16105.6,
+          "vram_peak_mib": 16289.8,
+          "gpu_use_mean_pct_all": 43.5,
+          "gpu_use_mean_pct_denoise": 92.7,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 209
+        }
+      },
+      "alerts": [
+        "LOW_VRAM_WARNING",
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/ab_long_fa_off_30_70.log"
+    }
+  ],
+  "long_4k_5blk_ab": [
+    {
+      "name": "ab_long_4k_5blk_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 6144,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 167.76,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 6144
+      },
+      "prefills": [
+        {
+          "total": 4037,
+          "cached": 0,
+          "new": 4037,
+          "time_ms": 4359.11
+        },
+        {
+          "total": 4293,
+          "cached": 4037,
+          "new": 256,
+          "time_ms": 879.42
+        },
+        {
+          "total": 4549,
+          "cached": 4293,
+          "new": 256,
+          "time_ms": 883.51
+        },
+        {
+          "total": 4805,
+          "cached": 4549,
+          "new": 256,
+          "time_ms": 955.82
+        },
+        {
+          "total": 5061,
+          "cached": 4805,
+          "new": 256,
+          "time_ms": 974.36
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 4037,
+          "steps": 15,
+          "denoise_ms": 17030.86,
+          "ms_per_step": 1135.39
+        },
+        {
+          "n_input": 4293,
+          "steps": 18,
+          "denoise_ms": 21045.39,
+          "ms_per_step": 1169.19
+        },
+        {
+          "n_input": 4549,
+          "steps": 17,
+          "denoise_ms": 20410.36,
+          "ms_per_step": 1200.61
+        },
+        {
+          "n_input": 4805,
+          "steps": 24,
+          "denoise_ms": 29852.02,
+          "ms_per_step": 1243.83
+        },
+        {
+          "n_input": 5061,
+          "steps": 24,
+          "denoise_ms": 30578.76,
+          "ms_per_step": 1274.12
+        }
+      ],
+      "avg_steps_per_block": 19.6,
+      "total_ms": 126976.55,
+      "overall_ms_per_step": 1295.68,
+      "total_steps": 98,
+      "blocks_done": 5,
+      "eff_tok_s": 10.1,
+      "gen_toks": 1280,
+      "par_tok_s": 198.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6123.4,
+          "vram_post_prefill_mib": 6307.3,
+          "vram_peak_mib": 6307.3,
+          "gpu_use_mean_pct_all": 29.1,
+          "gpu_use_mean_pct_denoise": 32.5,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 449
+        },
+        "GPU1": {
+          "vram_idle_mib": 196.9,
+          "vram_post_load_mib": 14975.6,
+          "vram_post_prefill_mib": 15590.9,
+          "vram_peak_mib": 15591.0,
+          "gpu_use_mean_pct_all": 37.1,
+          "gpu_use_mean_pct_denoise": 47.7,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 449
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/ab_long_4k_5blk_fa_on_30_70.log"
+    },
+    {
+      "name": "ab_long_4k_5blk_fa_off_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "off",
+      "n_ctx_arg": 6144,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 131.94,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 6144
+      },
+      "prefills": [
+        {
+          "total": 4037,
+          "cached": 0,
+          "new": 4037,
+          "time_ms": 3895.84
+        },
+        {
+          "total": 4293,
+          "cached": 4037,
+          "new": 256,
+          "time_ms": 214.42
+        },
+        {
+          "total": 4549,
+          "cached": 4293,
+          "new": 256,
+          "time_ms": 233.38
+        },
+        {
+          "total": 4805,
+          "cached": 4549,
+          "new": 256,
+          "time_ms": 246.96
+        },
+        {
+          "total": 5061,
+          "cached": 4805,
+          "new": 256,
+          "time_ms": 263.86
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 4037,
+          "steps": 20,
+          "denoise_ms": 16918.89,
+          "ms_per_step": 845.94
+        },
+        {
+          "n_input": 4293,
+          "steps": 16,
+          "denoise_ms": 14025.34,
+          "ms_per_step": 876.58
+        },
+        {
+          "n_input": 4549,
+          "steps": 13,
+          "denoise_ms": 12226.23,
+          "ms_per_step": 940.48
+        },
+        {
+          "n_input": 4805,
+          "steps": 23,
+          "denoise_ms": 22385.79,
+          "ms_per_step": 973.3
+        },
+        {
+          "n_input": 5061,
+          "steps": 19,
+          "denoise_ms": 20695.26,
+          "ms_per_step": 1089.22
+        }
+      ],
+      "avg_steps_per_block": 18.2,
+      "total_ms": 91113.07,
+      "overall_ms_per_step": 1001.24,
+      "total_steps": 91,
+      "blocks_done": 5,
+      "eff_tok_s": 14.0,
+      "gen_toks": 1280,
+      "par_tok_s": 256.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6521.4,
+          "vram_post_prefill_mib": 6748.6,
+          "vram_peak_mib": 6749.1,
+          "gpu_use_mean_pct_all": 40.0,
+          "gpu_use_mean_pct_denoise": 49.2,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 374
+        },
+        "GPU1": {
+          "vram_idle_mib": 196.9,
+          "vram_post_load_mib": 15843.6,
+          "vram_post_prefill_mib": 15980.7,
+          "vram_peak_mib": 16289.2,
+          "gpu_use_mean_pct_all": 68.4,
+          "gpu_use_mean_pct_denoise": 97.0,
+          "gpu_use_min_pct_denoise": 0,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 374
+        }
+      },
+      "alerts": [
+        "LOW_VRAM_WARNING",
+        "THOUGHT_CHANNEL_LEAK",
+        "STEP_LATENCY_GROWTH_28.8PCT"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/ab_long_4k_5blk_fa_off_30_70.log"
+    }
+  ],
+  "p0_results": [
+    {
+      "name": "p0_short_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 4096,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 108.45,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 4096
+      },
+      "prefills": [
+        {
+          "total": 209,
+          "cached": 0,
+          "new": 209,
+          "time_ms": 941.03
+        },
+        {
+          "total": 465,
+          "cached": 209,
+          "new": 256,
+          "time_ms": 245.95
+        },
+        {
+          "total": 721,
+          "cached": 465,
+          "new": 256,
+          "time_ms": 302.35
+        },
+        {
+          "total": 977,
+          "cached": 721,
+          "new": 256,
+          "time_ms": 333.82
+        },
+        {
+          "total": 1233,
+          "cached": 977,
+          "new": 256,
+          "time_ms": 362.89
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 209,
+          "steps": 16,
+          "denoise_ms": 8545.09,
+          "ms_per_step": 534.07
+        },
+        {
+          "n_input": 465,
+          "steps": 24,
+          "denoise_ms": 13535.42,
+          "ms_per_step": 563.98
+        },
+        {
+          "n_input": 721,
+          "steps": 20,
+          "denoise_ms": 12048.9,
+          "ms_per_step": 602.45
+        },
+        {
+          "n_input": 977,
+          "steps": 22,
+          "denoise_ms": 13931.27,
+          "ms_per_step": 633.24
+        },
+        {
+          "n_input": 1233,
+          "steps": 22,
+          "denoise_ms": 14727.34,
+          "ms_per_step": 669.42
+        }
+      ],
+      "avg_steps_per_block": 20.8,
+      "total_ms": 64975.73,
+      "overall_ms_per_step": 624.77,
+      "total_steps": 104,
+      "blocks_done": 5,
+      "eff_tok_s": 19.7,
+      "gen_toks": 1280,
+      "par_tok_s": 410.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 5995.9,
+          "vram_post_prefill_mib": 5991.2,
+          "vram_peak_mib": 6001.8,
+          "gpu_use_mean_pct_all": 37.0,
+          "gpu_use_mean_pct_denoise": 50.7,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 295
+        },
+        "GPU1": {
+          "vram_idle_mib": 520.1,
+          "vram_post_load_mib": 15083.1,
+          "vram_post_prefill_mib": 15254.1,
+          "vram_peak_mib": 15743.5,
+          "gpu_use_mean_pct_all": 42.9,
+          "gpu_use_mean_pct_denoise": 70.8,
+          "gpu_use_min_pct_denoise": 4,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 295
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK",
+        "STEP_LATENCY_GROWTH_25.3PCT"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/p0_short_fa_on_30_70.log"
+    },
+    {
+      "name": "p0_long_4k_5blk_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 6144,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 163.33,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 6144
+      },
+      "prefills": [
+        {
+          "total": 4037,
+          "cached": 0,
+          "new": 4037,
+          "time_ms": 4129.78
+        },
+        {
+          "total": 4293,
+          "cached": 4037,
+          "new": 256,
+          "time_ms": 804.23
+        },
+        {
+          "total": 4549,
+          "cached": 4293,
+          "new": 256,
+          "time_ms": 857.46
+        },
+        {
+          "total": 4805,
+          "cached": 4549,
+          "new": 256,
+          "time_ms": 892.96
+        },
+        {
+          "total": 5061,
+          "cached": 4805,
+          "new": 256,
+          "time_ms": 911.31
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 4037,
+          "steps": 15,
+          "denoise_ms": 16512.81,
+          "ms_per_step": 1100.85
+        },
+        {
+          "n_input": 4293,
+          "steps": 18,
+          "denoise_ms": 20234.25,
+          "ms_per_step": 1124.12
+        },
+        {
+          "n_input": 4549,
+          "steps": 17,
+          "denoise_ms": 19666.35,
+          "ms_per_step": 1156.84
+        },
+        {
+          "n_input": 4805,
+          "steps": 24,
+          "denoise_ms": 28852.68,
+          "ms_per_step": 1202.19
+        },
+        {
+          "n_input": 5061,
+          "steps": 24,
+          "denoise_ms": 29667.25,
+          "ms_per_step": 1236.14
+        }
+      ],
+      "avg_steps_per_block": 19.6,
+      "total_ms": 122536.41,
+      "overall_ms_per_step": 1250.37,
+      "total_steps": 98,
+      "blocks_done": 5,
+      "eff_tok_s": 10.4,
+      "gen_toks": 1280,
+      "par_tok_s": 205.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6055.3,
+          "vram_post_prefill_mib": 6283.1,
+          "vram_peak_mib": 6308.6,
+          "gpu_use_mean_pct_all": 27.2,
+          "gpu_use_mean_pct_denoise": 29.9,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 431
+        },
+        "GPU1": {
+          "vram_idle_mib": 433.8,
+          "vram_post_load_mib": 15212.5,
+          "vram_post_prefill_mib": 15833.7,
+          "vram_peak_mib": 15833.7,
+          "gpu_use_mean_pct_all": 34.3,
+          "gpu_use_mean_pct_denoise": 44.5,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 431
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/p0_long_4k_5blk_fa_on_30_70.log"
+    }
+  ],
+  "p0b_results": [
+    {
+      "name": "p0b_short_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 4096,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 89.37,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 4096
+      },
+      "prefills": [
+        {
+          "total": 209,
+          "cached": 0,
+          "new": 209,
+          "time_ms": 774.48
+        },
+        {
+          "total": 465,
+          "cached": 209,
+          "new": 256,
+          "time_ms": 11.3
+        },
+        {
+          "total": 721,
+          "cached": 465,
+          "new": 256,
+          "time_ms": 11.54
+        },
+        {
+          "total": 977,
+          "cached": 721,
+          "new": 256,
+          "time_ms": 11.61
+        },
+        {
+          "total": 1233,
+          "cached": 977,
+          "new": 256,
+          "time_ms": 11.96
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 209,
+          "steps": 22,
+          "denoise_ms": 9285.71,
+          "ms_per_step": 422.08
+        },
+        {
+          "n_input": 465,
+          "steps": 22,
+          "denoise_ms": 9191.88,
+          "ms_per_step": 417.81
+        },
+        {
+          "n_input": 721,
+          "steps": 18,
+          "denoise_ms": 7689.83,
+          "ms_per_step": 427.21
+        },
+        {
+          "n_input": 977,
+          "steps": 32,
+          "denoise_ms": 13758.96,
+          "ms_per_step": 429.97
+        },
+        {
+          "n_input": 1233,
+          "steps": 18,
+          "denoise_ms": 7841.99,
+          "ms_per_step": 435.67
+        }
+      ],
+      "avg_steps_per_block": 22.4,
+      "total_ms": 48590.81,
+      "overall_ms_per_step": 433.85,
+      "total_steps": 112,
+      "blocks_done": 5,
+      "eff_tok_s": 26.3,
+      "gen_toks": 1280,
+      "par_tok_s": 590.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6013.6,
+          "vram_post_prefill_mib": 6067.1,
+          "vram_peak_mib": 6098.5,
+          "gpu_use_mean_pct_all": 43.5,
+          "gpu_use_mean_pct_denoise": 63.5,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 253
+        },
+        "GPU1": {
+          "vram_idle_mib": 427.9,
+          "vram_post_load_mib": 14918.7,
+          "vram_post_prefill_mib": 15134.2,
+          "vram_peak_mib": 15529.8,
+          "gpu_use_mean_pct_all": 55.1,
+          "gpu_use_mean_pct_denoise": 97.5,
+          "gpu_use_min_pct_denoise": 6,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 253
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/p0b_short_fa_on_30_70.log"
+    },
+    {
+      "name": "p0b_long_4k_5blk_fa_on_30_70",
+      "tensor_split": "30,70",
+      "fa_mode": "on",
+      "n_ctx_arg": 6144,
+      "n_predict": 1280,
+      "returncode": 0,
+      "oom": false,
+      "wall_s": 88.97,
+      "config": {
+        "blocks_budget": 5,
+        "n_ubatch": 512,
+        "n_batch": 2048,
+        "n_ctx": 6144
+      },
+      "prefills": [
+        {
+          "total": 4037,
+          "cached": 0,
+          "new": 4037,
+          "time_ms": 2988.12
+        },
+        {
+          "total": 4293,
+          "cached": 4037,
+          "new": 256,
+          "time_ms": 84.07
+        },
+        {
+          "total": 4549,
+          "cached": 4293,
+          "new": 256,
+          "time_ms": 84.61
+        },
+        {
+          "total": 4805,
+          "cached": 4549,
+          "new": 256,
+          "time_ms": 85.59
+        },
+        {
+          "total": 5061,
+          "cached": 4805,
+          "new": 256,
+          "time_ms": 85.89
+        }
+      ],
+      "blocks": [
+        {
+          "n_input": 4037,
+          "steps": 15,
+          "denoise_ms": 7088.02,
+          "ms_per_step": 472.53
+        },
+        {
+          "n_input": 4293,
+          "steps": 22,
+          "denoise_ms": 10020.62,
+          "ms_per_step": 455.48
+        },
+        {
+          "n_input": 4549,
+          "steps": 15,
+          "denoise_ms": 6963.3,
+          "ms_per_step": 464.22
+        },
+        {
+          "n_input": 4805,
+          "steps": 17,
+          "denoise_ms": 7862.4,
+          "ms_per_step": 462.49
+        },
+        {
+          "n_input": 5061,
+          "steps": 28,
+          "denoise_ms": 12921.07,
+          "ms_per_step": 461.47
+        }
+      ],
+      "avg_steps_per_block": 19.4,
+      "total_ms": 48190.58,
+      "overall_ms_per_step": 496.81,
+      "total_steps": 97,
+      "blocks_done": 5,
+      "eff_tok_s": 26.6,
+      "gen_toks": 1280,
+      "par_tok_s": 515.0,
+      "telemetry": {
+        "GPU0": {
+          "vram_idle_mib": 57.2,
+          "vram_post_load_mib": 6108.2,
+          "vram_post_prefill_mib": 6246.6,
+          "vram_peak_mib": 6253.1,
+          "gpu_use_mean_pct_all": 39.5,
+          "gpu_use_mean_pct_denoise": 57.2,
+          "gpu_use_min_pct_denoise": 2,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 252
+        },
+        "GPU1": {
+          "vram_idle_mib": 427.9,
+          "vram_post_load_mib": 15206.6,
+          "vram_post_prefill_mib": 15459.7,
+          "vram_peak_mib": 15827.8,
+          "gpu_use_mean_pct_all": 54.5,
+          "gpu_use_mean_pct_denoise": 97.3,
+          "gpu_use_min_pct_denoise": 5,
+          "gpu_use_max_pct_denoise": 100,
+          "n_samples": 252
+        }
+      },
+      "alerts": [
+        "THOUGHT_CHANNEL_LEAK"
+      ],
+      "log_path": "/tmp/dg_phase3_logs/p0b_long_4k_5blk_fa_on_30_70.log"
+    }
+  ]
+}

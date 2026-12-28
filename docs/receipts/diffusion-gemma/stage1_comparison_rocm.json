@@ -1,0 +1,705 @@
+{
+  "docs": {
+    "ruler_8k": {
+      "ar": {
+        "model": "gemma-4-26B-A4B-it-Q4_0.gguf",
+        "device": "ROCm0,ROCm1 (30,70)",
+        "doc_name": "hybrid_cls_v2_suite_a_ruler_niah_8k",
+        "n_tokens": 9072,
+        "elapsed_ms": 8975.17,
+        "tok_per_s": 1010.8,
+        "alignments": [
+          {
+            "label": "AR Gemma 4 26B-A4B Baseline (shift=1 next-token)",
+            "top1_acc": 0.7959,
+            "mean_surprisal_bits": 2.124,
+            "mean_entropy_bits": 2.81,
+            "entropy_ratio": 0.1561,
+            "is_calibrated": true,
+            "num_candidates": 33,
+            "retained_spans": 24,
+            "hippo_tokens": 1407,
+            "evicted_candidates": 8,
+            "needles_in_candidates": 6,
+            "needles_in_hippocampus": 6,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "MK-14DA-7826-2428",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-D01A-DCCF-D9F2",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-957F-CC87-F470",
+                "in_candidates": true,
+                "best_cand_rank": 4,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAL-C211-A0B6-DBEC",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-ALPHA-1",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-BETA-2",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": " Weekly synchronization sessions review service health charts, backlog priorities, and cross-team handoff note..."
+          }
+        ]
+      },
+      "e4b": {
+        "model": "gemma-4-e4b-it-q4_0.gguf",
+        "device": "ROCm0 (LLAMA_KQ_MASK_DERIVED=0)",
+        "doc_name": "hybrid_cls_v2_suite_a_ruler_niah_8k",
+        "n_tokens": 9072,
+        "elapsed_ms": 21750.79,
+        "tok_per_s": 417.1,
+        "alignments": [
+          {
+            "label": "AR gemma-4-e4b-it-q4_0.gguf (shift=1 next-token)",
+            "top1_acc": 0.9709,
+            "mean_surprisal_bits": 0.257,
+            "mean_entropy_bits": 0.076,
+            "entropy_ratio": 0.0042,
+            "is_calibrated": true,
+            "num_candidates": 24,
+            "retained_spans": 23,
+            "hippo_tokens": 1124,
+            "evicted_candidates": 0,
+            "needles_in_candidates": 6,
+            "needles_in_hippocampus": 6,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "MK-14DA-7826-2428",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-D01A-DCCF-D9F2",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-957F-CC87-F470",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAL-C211-A0B6-DBEC",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-ALPHA-1",
+                "in_candidates": true,
+                "best_cand_rank": 4,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-BETA-2",
+                "in_candidates": true,
+                "best_cand_rank": 4,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": " Weekly synchronization sessions review service health charts, backlog priorities, and cross-team handoff note..."
+          }
+        ]
+      },
+      "dg": {
+        "model": "diffusiongemma-26B-A4B-it-Q4_K_M.gguf",
+        "device": "ROCm0,ROCm1 (30,70)",
+        "doc_name": "hybrid_cls_v2_suite_a_ruler_niah_8k",
+        "n_tokens": 9072,
+        "elapsed_ms": 17054.64,
+        "tok_per_s": 531.9,
+        "alignments": [
+          {
+            "label": "DiffusionGemma PKV_PREFILL (shift=1 next-token)",
+            "top1_acc": 0.2149,
+            "mean_surprisal_bits": 13.659,
+            "mean_entropy_bits": 3.135,
+            "entropy_ratio": 0.1742,
+            "is_calibrated": true,
+            "num_candidates": 41,
+            "retained_spans": 24,
+            "hippo_tokens": 1427,
+            "evicted_candidates": 15,
+            "needles_in_candidates": 6,
+            "needles_in_hippocampus": 6,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "MK-14DA-7826-2428",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-D01A-DCCF-D9F2",
+                "in_candidates": true,
+                "best_cand_rank": 4,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-957F-CC87-F470",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAL-C211-A0B6-DBEC",
+                "in_candidates": true,
+                "best_cand_rank": 6,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-ALPHA-1",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-BETA-2",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": ", backlog priorities, and cross-team handoff notes across every operating region. Variable Link One: VAR-ALPHA..."
+          },
+          {
+            "label": "DiffusionGemma PKV_PREFILL (shift=0 same-position)",
+            "top1_acc": 0.029,
+            "mean_surprisal_bits": 19.073,
+            "mean_entropy_bits": 3.135,
+            "entropy_ratio": 0.1742,
+            "is_calibrated": true,
+            "num_candidates": 47,
+            "retained_spans": 24,
+            "hippo_tokens": 1441,
+            "evicted_candidates": 21,
+            "needles_in_candidates": 6,
+            "needles_in_hippocampus": 6,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "MK-14DA-7826-2428",
+                "in_candidates": true,
+                "best_cand_rank": 5,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-D01A-DCCF-D9F2",
+                "in_candidates": true,
+                "best_cand_rank": 4,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "MK-957F-CC87-F470",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAL-C211-A0B6-DBEC",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-ALPHA-1",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "VAR-BETA-2",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": ", backlog priorities, and cross-team handoff notes across every operating region. Variable Link Two: VAR-BETA-..."
+          }
+        ]
+      }
+    },
+    "pt_8k": {
+      "ar": {
+        "model": "gemma-4-26B-A4B-it-Q4_0.gguf",
+        "device": "ROCm0,ROCm1 (30,70)",
+        "doc_name": "hybrid_cls_v2_pt_intrinsic_8k",
+        "n_tokens": 8239,
+        "elapsed_ms": 8072.43,
+        "tok_per_s": 1020.6,
+        "alignments": [
+          {
+            "label": "AR Gemma 4 26B-A4B Baseline (shift=1 next-token)",
+            "top1_acc": 0.555,
+            "mean_surprisal_bits": 4.253,
+            "mean_entropy_bits": 3.434,
+            "entropy_ratio": 0.1908,
+            "is_calibrated": true,
+            "num_candidates": 46,
+            "retained_spans": 24,
+            "hippo_tokens": 1459,
+            "evicted_candidates": 21,
+            "needles_in_candidates": 4,
+            "needles_in_hippocampus": 4,
+            "total_needles": 4,
+            "needle_ranks": [
+              {
+                "needle": "CONTR-BR-8841-992X",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "R$ 450.000,00",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "180 dias",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "Curitiba",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": "Anexo T\u00e9cnico B: O tempo m\u00e1ximo de reten\u00e7\u00e3o de logs de auditoria criptogr\u00e1fica ser\u00e1 de 180 dias corridos..."
+          }
+        ]
+      },
+      "e4b": {
+        "model": "gemma-4-e4b-it-q4_0.gguf",
+        "device": "ROCm0 (LLAMA_KQ_MASK_DERIVED=0)",
+        "doc_name": "hybrid_cls_v2_pt_intrinsic_8k",
+        "n_tokens": 8239,
+        "elapsed_ms": 19860.85,
+        "tok_per_s": 414.8,
+        "alignments": [
+          {
+            "label": "AR gemma-4-e4b-it-q4_0.gguf (shift=1 next-token)",
+            "top1_acc": 0.9862,
+            "mean_surprisal_bits": 0.13,
+            "mean_entropy_bits": 0.044,
+            "entropy_ratio": 0.0024,
+            "is_calibrated": true,
+            "num_candidates": 22,
+            "retained_spans": 22,
+            "hippo_tokens": 1434,
+            "evicted_candidates": 0,
+            "needles_in_candidates": 4,
+            "needles_in_hippocampus": 4,
+            "total_needles": 4,
+            "needle_ranks": [
+              {
+                "needle": "CONTR-BR-8841-992X",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "R$ 450.000,00",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "180 dias",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "Curitiba",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": " em todos os escrit\u00f3rios regionais durante a vig\u00eancia deste instrumento contratual. Cl\u00e1usula 4.1: O identif..."
+          }
+        ]
+      },
+      "dg": {
+        "model": "diffusiongemma-26B-A4B-it-Q4_K_M.gguf",
+        "device": "ROCm0,ROCm1 (30,70)",
+        "doc_name": "hybrid_cls_v2_pt_intrinsic_8k",
+        "n_tokens": 8239,
+        "elapsed_ms": 13832.25,
+        "tok_per_s": 595.6,
+        "alignments": [
+          {
+            "label": "DiffusionGemma PKV_PREFILL (shift=1 next-token)",
+            "top1_acc": 0.164,
+            "mean_surprisal_bits": 15.506,
+            "mean_entropy_bits": 3.126,
+            "entropy_ratio": 0.1737,
+            "is_calibrated": true,
+            "num_candidates": 45,
+            "retained_spans": 24,
+            "hippo_tokens": 1495,
+            "evicted_candidates": 19,
+            "needles_in_candidates": 4,
+            "needles_in_hippocampus": 4,
+            "total_needles": 4,
+            "needle_ranks": [
+              {
+                "needle": "CONTR-BR-8841-992X",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "R$ 450.000,00",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "180 dias",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "Curitiba",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": " em todos os escrit\u00f3rios regionais durante a vig\u00eancia deste instrumento contratual. Cl\u00e1usula 28.7: O foro e..."
+          },
+          {
+            "label": "DiffusionGemma PKV_PREFILL (shift=0 same-position)",
+            "top1_acc": 0.0312,
+            "mean_surprisal_bits": 19.469,
+            "mean_entropy_bits": 3.125,
+            "entropy_ratio": 0.1736,
+            "is_calibrated": true,
+            "num_candidates": 48,
+            "retained_spans": 23,
+            "hippo_tokens": 1507,
+            "evicted_candidates": 23,
+            "needles_in_candidates": 4,
+            "needles_in_hippocampus": 4,
+            "total_needles": 4,
+            "needle_ranks": [
+              {
+                "needle": "CONTR-BR-8841-992X",
+                "in_candidates": true,
+                "best_cand_rank": 1,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "R$ 450.000,00",
+                "in_candidates": true,
+                "best_cand_rank": 2,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "180 dias",
+                "in_candidates": true,
+                "best_cand_rank": 3,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "Curitiba",
+                "in_candidates": true,
+                "best_cand_rank": 0,
+                "in_hippocampus": true
+              }
+            ],
+            "top0_preview": " em todos os escrit\u00f3rios regionais durante a vig\u00eancia deste instrumento contratual. Cl\u00e1usula 28.7: O foro e..."
+          }
+        ]
+      }
+    },
+    "hetero_code": {
+      "ar": {
+        "model": "gemma-4-26B-A4B-it-Q4_0.gguf",
+        "device": "ROCm0,ROCm1 (30,70)",
+        "doc_name": "hybrid_cls_v2_hetero_code_no_boilerplate",
+        "n_tokens": 7084,
+        "elapsed_ms": 6954.51,
+        "tok_per_s": 1018.6,
+        "alignments": [
+          {
+            "label": "AR Gemma 4 26B-A4B Baseline (shift=1 next-token)",
+            "top1_acc": 0.3568,
+            "mean_surprisal_bits": 6.518,
+            "mean_entropy_bits": 3.985,
+            "entropy_ratio": 0.2214,
+            "is_calibrated": true,
+            "num_candidates": 37,
+            "retained_spans": 24,
+            "hippo_tokens": 1125,
+            "evicted_candidates": 13,
+            "needles_in_candidates": 1,
+            "needles_in_hippocampus": 0,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "verify_access_10",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "rk_live_9f3c2a7b11e48d20",
+                "in_candidates": true,
+                "best_cand_rank": 30,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "require_admin_auth_50",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "ML-KEM-768",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "29417",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "CUT-7749-ZETA",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              }
+            ],
+            "top0_preview": "      - Neocortex fast-weights (Delta W): >= (1 - hippocampus_max_fraction) of budget_bytes (>= 90%)       - H..."
+          }
+        ]
+      },
+      "e4b": {
+        "model": "gemma-4-e4b-it-q4_0.gguf",
+        "device": "ROCm0 (LLAMA_KQ_MASK_DERIVED=0)",
+        "doc_name": "hybrid_cls_v2_hetero_code_no_boilerplate",
+        "n_tokens": 7084,
+        "elapsed_ms": 17280.57,
+        "tok_per_s": 409.9,
+        "alignments": [
+          {
+            "label": "AR gemma-4-e4b-it-q4_0.gguf (shift=1 next-token)",
+            "top1_acc": 0.7827,
+            "mean_surprisal_bits": 1.951,
+            "mean_entropy_bits": 0.599,
+            "entropy_ratio": 0.0333,
+            "is_calibrated": true,
+            "num_candidates": 44,
+            "retained_spans": 24,
+            "hippo_tokens": 1043,
+            "evicted_candidates": 18,
+            "needles_in_candidates": 3,
+            "needles_in_hippocampus": 3,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "verify_access_10",
+                "in_candidates": true,
+                "best_cand_rank": 12,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "rk_live_9f3c2a7b11e48d20",
+                "in_candidates": true,
+                "best_cand_rank": 8,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "require_admin_auth_50",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "ML-KEM-768",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "29417",
+                "in_candidates": true,
+                "best_cand_rank": 19,
+                "in_hippocampus": true
+              },
+              {
+                "needle": "CUT-7749-ZETA",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              }
+            ],
+            "top0_preview": "  - Short single-shot prompts (`L < min_cls_tokens` AND `expected_queries < min_reuse_queries`     AND no cach..."
+          }
+        ]
+      },
+      "dg": {
+        "model": "diffusiongemma-26B-A4B-it-Q4_K_M.gguf",
+        "device": "ROCm0,ROCm1 (30,70)",
+        "doc_name": "hybrid_cls_v2_hetero_code_no_boilerplate",
+        "n_tokens": 7084,
+        "elapsed_ms": 12808.43,
+        "tok_per_s": 553.1,
+        "alignments": [
+          {
+            "label": "DiffusionGemma PKV_PREFILL (shift=1 next-token)",
+            "top1_acc": 0.3336,
+            "mean_surprisal_bits": 9.812,
+            "mean_entropy_bits": 2.636,
+            "entropy_ratio": 0.1464,
+            "is_calibrated": true,
+            "num_candidates": 49,
+            "retained_spans": 24,
+            "hippo_tokens": 1133,
+            "evicted_candidates": 25,
+            "needles_in_candidates": 0,
+            "needles_in_hippocampus": 0,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "verify_access_10",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "rk_live_9f3c2a7b11e48d20",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "require_admin_auth_50",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "ML-KEM-768",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "29417",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "CUT-7749-ZETA",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              }
+            ],
+            "top0_preview": "<bos> # ==================== SOURCE: config.py ==================== "
+          },
+          {
+            "label": "DiffusionGemma PKV_PREFILL (shift=0 same-position)",
+            "top1_acc": 0.0689,
+            "mean_surprisal_bits": 15.312,
+            "mean_entropy_bits": 2.636,
+            "entropy_ratio": 0.1464,
+            "is_calibrated": true,
+            "num_candidates": 51,
+            "retained_spans": 24,
+            "hippo_tokens": 1079,
+            "evicted_candidates": 25,
+            "needles_in_candidates": 0,
+            "needles_in_hippocampus": 0,
+            "total_needles": 6,
+            "needle_ranks": [
+              {
+                "needle": "verify_access_10",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "rk_live_9f3c2a7b11e48d20",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "require_admin_auth_50",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "ML-KEM-768",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "29417",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              },
+              {
+                "needle": "CUT-7749-ZETA",
+                "in_candidates": false,
+                "best_cand_rank": -1,
+                "in_hippocampus": false
+              }
+            ],
+            "top0_preview": " self.kv_quant_bits not in (4, 8):             raise ValueError(f\"kv_quant_bits must be 4 or 8, got {self.kv_q..."
+          }
+        ]
+      }
+    }
+  },
+  "notes": [
+    "All 9 runs executed with llama-diffusion-cls-probe linked directly against hybrid-cls-v2 cls_v2_salience.cpp and cls_v2_spill.cpp (read-only).",
+    "AR 26B-A4B sanity check on ruler_8k with LLAMA_KQ_MASK_DERIVED=0 produced identical calibration metrics (top1_acc=0.7959, mean_surprisal=2.124 bits, mean_entropy=2.810 bits).",
+    "E4B required LLAMA_KQ_MASK_DERIVED=0 because rdna-boosts prune_shared in src/models/gemma4.cpp:654 asserts host buffer on self_attn_mask when kq_mask_derived leaves it unallocated."
+  ]
+}
