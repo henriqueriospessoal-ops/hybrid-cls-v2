@@ -1,4 +1,5 @@
 #include "cls_v2_blake2b.h"
+#include "cls_v2_noise_compactor.h"
 #include "cls_v2_salience.h"
 #include "cls_v2_spill.h"
 
@@ -421,6 +422,210 @@ static void test_left_expansion_preserves_monetary_literal() {
                 span_text.c_str());
 }
 
+static std::string make_det_b64(size_t len) {
+    static constexpr char kA[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string s;
+    s.reserve(len);
+    uint64_t x = 0x9e3779b97f4a7c15ULL;
+    for (size_t i = 0; i < len; ++i) {
+        x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+        s.push_back(kA[x % 64]);
+    }
+    return s;
+}
+
+static std::string make_det_hex(size_t len) {
+    static constexpr char kH[] = "0123456789abcdef";
+    std::string s;
+    s.reserve(len);
+    uint64_t x = 0xd1b54a32d192ed03ULL;
+    for (size_t i = 0; i < len; ++i) {
+        x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+        s.push_back(kH[x % 16]);
+    }
+    return s;
+}
+
+#define CLS_CHECK(cond) do { \
+    if (!(cond)) { \
+        std::fprintf(stderr, "[FAIL] %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+        std::exit(1); \
+    } \
+} while (0)
+
+static void test_sha256_vectors() {
+    CLS_CHECK(sha256_hex(reinterpret_cast<const uint8_t *>(""), 0, 8) == "e3b0c442");
+    CLS_CHECK(sha256_hex(reinterpret_cast<const uint8_t *>("abc"), 3, 8) == "ba7816bf");
+    CLS_CHECK(sha256_hex(reinterpret_cast<const uint8_t *>("abc"), 3, 64)
+           == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    std::printf("[PASS] test_sha256_vectors\n");
+}
+
+static void test_noise_compactor_four_types() {
+    const std::string data_uri = "data:image/png;base64," + make_det_b64(180) + "==";
+    std::string pem = "-----BEGIN CERTIFICATE-----\n";
+    for (int i = 0; i < 6; ++i) pem += make_det_b64(64) + "\n";
+    pem += "-----END CERTIFICATE-----";
+    const std::string raw_b64 = make_det_b64(240);
+
+    std::string hexdump;
+    for (int r = 0; r < 6; ++r) {
+        char pfx[16];
+        std::snprintf(pfx, sizeof(pfx), "%08x: ", r * 16);
+        hexdump += pfx;
+        for (int b = 0; b < 16; ++b) {
+            hexdump += make_det_hex(2);
+            if (b + 1 < 16) hexdump += ' ';
+        }
+        if (r + 1 < 6) hexdump += "\n";
+    }
+    const std::string inline_hex = make_det_hex(160);
+
+    std::string min_json = "{\"bundle\":\"x\",\"items\":[";
+    for (int i = 0; i < 20; ++i) {
+        if (i > 0) min_json += ',';
+        min_json += "{\"id\":\"" + make_det_hex(8) + "\",\"v\":" + std::to_string(100 + i) + "}";
+    }
+    min_json += "]}";
+
+    std::string min_js = "const _f=(function(e,t){var r={";
+    for (int i = 0; i < 18; ++i) {
+        if (i > 0) min_js += ',';
+        min_js += "k" + std::to_string(i) + ":\"" + make_det_hex(16) + "\"";
+    }
+    min_js += "};return Object.keys(r).map(function(x){return r[x]+e+t});});";
+
+    std::string npm_lock =
+        "    \"node_modules/demo\": {\n"
+        "      \"version\": \"1.2.3\",\n"
+        "      \"resolved\": \"https://registry.npmjs.org/demo/-/demo-1.2.3.tgz\",\n"
+        "      \"integrity\": \"sha512-" + make_det_b64(86) + "==\",\n"
+        "      \"license\": \"MIT\"\n"
+        "    },";
+
+    std::string cargo_lock =
+        "[[package]]\n"
+        "name = \"serde\"\n"
+        "version = \"1.0.210\"\n"
+        "source = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+        "checksum = \"" + make_det_hex(64) + "\"";
+
+    std::string doc =
+        "Header line\n"
+        "img=" + data_uri + "\n"
+        + pem + "\n"
+        "blob=" + raw_b64 + "\n"
+        + hexdump + "\n"
+        "pkt=" + inline_hex + "\n"
+        + min_json + "\n"
+        + min_js + "\n"
+        + npm_lock + "\n"
+        + cargo_lock + "\n"
+        "Footer line\n";
+
+    auto res = compact_ambient_noise(doc);
+    CLS_CHECK(res.stats.blocks_by_type[static_cast<int>(NoiseKind::Base64)] == 3);
+    CLS_CHECK(res.stats.blocks_by_type[static_cast<int>(NoiseKind::HexDump)] == 2);
+    CLS_CHECK(res.stats.blocks_by_type[static_cast<int>(NoiseKind::MinifiedJson)] == 2);
+    CLS_CHECK(res.stats.blocks_by_type[static_cast<int>(NoiseKind::Lockfile)] == 2);
+    CLS_CHECK(res.stats.blocks_total == 9);
+    CLS_CHECK(res.stats.output_bytes < res.stats.input_bytes / 2);
+
+    // Verify exact marker format and SHA-256 hash over the exact replaced raw slice
+    for (const auto & sp : res.stats.spans) {
+        const std::string raw_slice = doc.substr(sp.start_byte, sp.end_byte - sp.start_byte);
+        const std::string expected_h8 = sha256_hex(reinterpret_cast<const uint8_t *>(raw_slice.data()), raw_slice.size(), 8);
+        CLS_CHECK(sp.sha256_8 == expected_h8);
+        const std::string expected_marker = std::string("[noise_shed: ") + noise_kind_name(sp.kind)
+            + " " + std::to_string(raw_slice.size()) + "B sha256=" + expected_h8 + "]";
+        CLS_CHECK(sp.marker == expected_marker);
+        CLS_CHECK(res.text.find(expected_marker) != std::string::npos);
+    }
+    CLS_CHECK(res.text.find("Header line") != std::string::npos);
+    CLS_CHECK(res.text.find("Footer line") != std::string::npos);
+
+    // Verify build_noise_marker_token_mask marks every byte inside markers and 0 bytes in Header/Footer.
+    const int L = static_cast<int>(res.text.size());
+    std::vector<size_t> c0(static_cast<size_t>(L)), c1(static_cast<size_t>(L));
+    for (int i = 0; i < L; ++i) {
+        c0[static_cast<size_t>(i)] = static_cast<size_t>(i);
+        c1[static_cast<size_t>(i)] = static_cast<size_t>(i + 1);
+    }
+    auto mmask = build_noise_marker_token_mask(res.text, L, &c0, &c1);
+    size_t marked_bytes = 0;
+    for (uint8_t v : mmask) marked_bytes += v;
+    CLS_CHECK(marked_bytes > 0);
+    const size_t hdr = res.text.find("Header line");
+    for (size_t i = hdr; i < hdr + 11; ++i) CLS_CHECK(mmask[i] == 0u);
+    const size_t ftr = res.text.find("Footer line");
+    for (size_t i = ftr; i < ftr + 11; ++i) CLS_CHECK(mmask[i] == 0u);
+    size_t mp = 0;
+    int mcount = 0;
+    while ((mp = res.text.find("[noise_shed:", mp)) != std::string::npos) {
+        const size_t me = res.text.find(']', mp);
+        CLS_CHECK(me != std::string::npos);
+        for (size_t i = mp; i <= me; ++i) CLS_CHECK(mmask[i] == 1u);
+        ++mcount;
+        mp = me + 1;
+    }
+    CLS_CHECK(mcount == 9);
+
+    std::printf("[PASS] test_noise_compactor_four_types (blocks=%d, %zuB -> %zuB, marked=%zuB)\n",
+                res.stats.blocks_total, res.stats.input_bytes, res.stats.output_bytes, marked_bytes);
+}
+
+static void test_noise_compactor_zero_false_positives() {
+    const std::string clean =
+        "<bos><|turn>user\n"
+        "Contrato registrado em portugues: o limite maximo de responsabilidade e R$ 450.000,00.\n"
+        "Key A: VAULT-K94X-7731-ZETA\n"
+        "Key B: CONTR-VIS-8841-992X\n"
+        "Key C: ORION-7419-KXV\n"
+        "Cutover date: 2027-08-19\n"
+        "Standalone SHA-256 digest: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
+        "int compute_sum(const std::vector<int> & values) {\n"
+        "    int total = 0;\n"
+        "    for (int v : values) { total += v; }\n"
+        "    return total;\n"
+        "}\n"
+        "def verify_admin_token(token: str) -> bool:\n"
+        "    return token.startswith(\"adm_\") and len(token) == 24\n"
+        "<turn|>\n";
+
+    auto res = compact_ambient_noise(clean);
+    CLS_CHECK(res.stats.blocks_total == 0);
+    CLS_CHECK(res.text == clean);
+    std::printf("[PASS] test_noise_compactor_zero_false_positives (blocks=0, len=%zuB)\n", clean.size());
+}
+
+static void test_noise_compactor_preserves_embedded_facts() {
+    const std::string f1 = "AUTH-KEY for Aurora Gateway is ORION-7419-KXV.";
+    const std::string f2 = "CAPEX-LIMIT approved for Boreal Ledger equals R$ 450.000,00.";
+    const std::string f3 = "CUTOVER-DATE scheduled for Cascade Broker is 2027-08-19.";
+    const std::string f4 = "VAULT-K94X-7731-ZETA and CONTR-VIS-8841-992X remain valid.";
+
+    std::string doc = f1 + "\n"
+        + "data:image/png;base64," + make_det_b64(200) + "==\n"
+        + f2 + "\n"
+        + "pkt=" + make_det_hex(180) + "\n"
+        + f3 + "\n"
+        + "{\"a\":\"" + make_det_hex(40) + "\",\"b\":\"" + make_det_hex(40) + "\",\"c\":[";
+    for (int i = 0; i < 24; ++i) {
+        if (i > 0) doc += ',';
+        doc += "{\"k\":\"" + make_det_hex(12) + "\"}";
+    }
+    doc += "]}\n" + f4 + "\n";
+
+    auto res = compact_ambient_noise(doc);
+    CLS_CHECK(res.stats.blocks_total == 3);
+    CLS_CHECK(res.text.find(f1) != std::string::npos);
+    CLS_CHECK(res.text.find(f2) != std::string::npos);
+    CLS_CHECK(res.text.find(f3) != std::string::npos);
+    CLS_CHECK(res.text.find(f4) != std::string::npos);
+    std::printf("[PASS] test_noise_compactor_preserves_embedded_facts (4/4 intact, blocks=%d)\n",
+                res.stats.blocks_total);
+}
+
 int main() {
     test_blake2b_vectors();
     test_spill_boundary();
@@ -431,6 +636,10 @@ int main() {
     test_newline_boundary_expansion();
     test_boilerplate_over_64_does_not_starve_needle();
     test_left_expansion_preserves_monetary_literal();
-    std::printf("ALL 9 CLS-v2 C++ unit tests PASSED.\n");
+    test_sha256_vectors();
+    test_noise_compactor_four_types();
+    test_noise_compactor_zero_false_positives();
+    test_noise_compactor_preserves_embedded_facts();
+    std::printf("ALL 13 CLS-v2 C++ unit tests PASSED.\n");
     return 0;
 }

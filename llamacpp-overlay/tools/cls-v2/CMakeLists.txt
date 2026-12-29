@@ -36,6 +36,7 @@ set(CLS_V2_CORE cls_v2_core)
 add_library(${CLS_V2_CORE} STATIC
     cls_v2_spill.cpp
     cls_v2_salience.cpp
+    cls_v2_noise_compactor.cpp
     cls_v2_engine.cpp
 )
 target_include_directories(${CLS_V2_CORE} PUBLIC
@@ -67,6 +68,16 @@ set(CLS_V2_HYBRID_SIM llama-cls-v2-hybrid-sim)
 add_executable(${CLS_V2_HYBRID_SIM} cls_v2_hybrid_sim.cpp)
 target_link_libraries(${CLS_V2_HYBRID_SIM} PRIVATE ${CLS_V2_CORE})
 target_compile_features(${CLS_V2_HYBRID_SIM} PRIVATE cxx_std_17)
+
+set(CLS_V2_CARTRIDGE_STUDY llama-cls-v2-cartridge-study)
+add_executable(${CLS_V2_CARTRIDGE_STUDY} cls_v2_cartridge_study.cpp)
+target_link_libraries(${CLS_V2_CARTRIDGE_STUDY} PRIVATE ${CLS_V2_CORE})
+target_compile_features(${CLS_V2_CARTRIDGE_STUDY} PRIVATE cxx_std_17)
+
+set(CLS_V2_NOISE_BENCH llama-cls-v2-noise-bench)
+add_executable(${CLS_V2_NOISE_BENCH} cls_v2_noise_bench.cpp)
+target_link_libraries(${CLS_V2_NOISE_BENCH} PRIVATE ${CLS_V2_CORE})
+target_compile_features(${CLS_V2_NOISE_BENCH} PRIVATE cxx_std_17)
 
 if(TARGET mtmd)
     set(CLS_V2_VISION_STUDY llama-cls-v2-vision-study)

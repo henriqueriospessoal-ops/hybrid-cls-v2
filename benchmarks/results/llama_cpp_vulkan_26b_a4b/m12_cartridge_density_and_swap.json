@@ -1,0 +1,937 @@
+{
+  "experiment": "m12_cartridge_density_and_swap",
+  "backend": "llama.cpp-vulkan-radv-gfx1200",
+  "llama_cpp_base_commit": "244df00",
+  "model_file": "gemma-4-26B-A4B-it-Q4_0.gguf",
+  "devices": "Vulkan1,Vulkan0",
+  "tensor_split": "70,30",
+  "main_gpu": 1,
+  "n_ctx": 8192,
+  "micro_batch": 512,
+  "chunk_size": 1024,
+  "kv_cache_type": "q4_0",
+  "flash_attn": "on",
+  "gpu_reduce": false,
+  "unit_tests": "9/9 PASS",
+  "src_ggml_include_diff_lines": 0,
+  "gpu_topology": {
+    "Vulkan1": "0000:06:00.0 (70%, layers 0..21)",
+    "Vulkan0": "0000:0b:00.0 (30%, layers 22..30 incl. output.weight, PCIe 4.0 x16)"
+  },
+  "vram_q4_0_fa_on_nctx8192": {
+    "model_mib": {
+      "Vulkan1_70pct": 9658.6,
+      "Vulkan0_30pct_output_x16": 4267.26
+    },
+    "kv_q4_0_mib": {
+      "Vulkan1": 369.0,
+      "Vulkan0": 126.0,
+      "total": 495.0
+    },
+    "rotation_mib": {
+      "Vulkan1": 8.1,
+      "Vulkan0": 3.62,
+      "total": 11.72
+    },
+    "compute_mib": {
+      "Vulkan1": 229.09,
+      "Vulkan0": 603.58,
+      "Vulkan_Host": 119.16
+    },
+    "total_gpu_mib": {
+      "Vulkan1": 10264.79,
+      "Vulkan0": 5000.46
+    },
+    "total_gpu_gib": 14.91
+  },
+  "phase1_config_note": "Cartridge-scaled peak budgets (max_macro=96, max_micro=96, max_fork=48, max_viol=48, max_cands=192; max_spans=96 for 2048 pool, 192 for 4096 pool). Stock m9 (1536 tok, 24 spans) retention logged per doc for direct comparison.",
+  "phase1_density_curve": [
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 1,
+          "recalled": 1,
+          "total": 2
+        },
+        "KEY": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        },
+        "REL": {
+          "in_pool": 2,
+          "recalled": 2,
+          "total": 2
+        },
+        "VAL": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        }
+      },
+      "candidate_count": 169,
+      "cartridge_tokens": 2037,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 32768,
+      "doc_tokens": 32768,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 9,
+      "facts_recalled": 9,
+      "is_calibrated": true,
+      "llm_recall_rate": 0.9,
+      "materialize_ms": 832.583371,
+      "max_spans": 96,
+      "mean_decode_tok_per_s": 49.65070708062191,
+      "mean_query_ms": 323.5672428,
+      "mean_ttft_ms": 69.59823270000001,
+      "missed": [
+        {
+          "category": "DATE",
+          "entity": "Granite Index",
+          "expected": "2028-02-09",
+          "got": "2028-01-27",
+          "id": 7,
+          "in_pool": false
+        }
+      ],
+      "missed_sample_count": 1,
+      "n_facts": 10,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_micro_batches": 117,
+      "pool_budget": 2048,
+      "pool_retention_rate": 0.9,
+      "reduce_cpu_ms": 3635.482908,
+      "retained_spans": 47,
+      "stage1_ms": 29953.10548,
+      "stage1_tok_per_s": 1093.9767171013214,
+      "stock_m9_1536_pool_retained": 10
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 1,
+          "recalled": 1,
+          "total": 2
+        },
+        "KEY": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        },
+        "REL": {
+          "in_pool": 2,
+          "recalled": 2,
+          "total": 2
+        },
+        "VAL": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        }
+      },
+      "candidate_count": 169,
+      "cartridge_tokens": 4084,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 32768,
+      "doc_tokens": 32768,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 9,
+      "facts_recalled": 9,
+      "is_calibrated": true,
+      "llm_recall_rate": 0.9,
+      "materialize_ms": 1742.821858,
+      "max_spans": 192,
+      "mean_decode_tok_per_s": 46.25707172987266,
+      "mean_query_ms": 344.5124526,
+      "mean_ttft_ms": 71.8990378,
+      "missed": [
+        {
+          "category": "DATE",
+          "entity": "Granite Index",
+          "expected": "2028-02-09",
+          "got": "2028-01-27",
+          "id": 7,
+          "in_pool": false
+        }
+      ],
+      "missed_sample_count": 1,
+      "n_facts": 10,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_micro_batches": 117,
+      "pool_budget": 4096,
+      "pool_retention_rate": 0.9,
+      "reduce_cpu_ms": 3635.482908,
+      "retained_spans": 93,
+      "stage1_ms": 29953.10548,
+      "stage1_tok_per_s": 1093.9767171013214,
+      "stock_m9_1536_pool_retained": 10
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "KEY": {
+          "in_pool": 7,
+          "recalled": 7,
+          "total": 7
+        },
+        "REL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "VAL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        }
+      },
+      "candidate_count": 140,
+      "cartridge_tokens": 2048,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 32768,
+      "doc_tokens": 32768,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 25,
+      "facts_recalled": 25,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 822.926097,
+      "max_spans": 96,
+      "mean_decode_tok_per_s": 49.24352473770279,
+      "mean_query_ms": 317.61192279999995,
+      "mean_ttft_ms": 69.22705728,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 25,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_micro_batches": 117,
+      "pool_budget": 2048,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 3756.441314999999,
+      "retained_spans": 50,
+      "stage1_ms": 29879.068133,
+      "stage1_tok_per_s": 1096.6874821577621,
+      "stock_m9_1536_pool_retained": 22
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "KEY": {
+          "in_pool": 7,
+          "recalled": 7,
+          "total": 7
+        },
+        "REL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "VAL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        }
+      },
+      "candidate_count": 140,
+      "cartridge_tokens": 4096,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 32768,
+      "doc_tokens": 32768,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 25,
+      "facts_recalled": 25,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 1732.095172,
+      "max_spans": 192,
+      "mean_decode_tok_per_s": 46.000450836019674,
+      "mean_query_ms": 338.94828268000003,
+      "mean_ttft_ms": 73.05454639999998,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 25,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_micro_batches": 117,
+      "pool_budget": 4096,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 3756.441314999999,
+      "retained_spans": 97,
+      "stage1_ms": 29879.068133,
+      "stage1_tok_per_s": 1096.6874821577621,
+      "stock_m9_1536_pool_retained": 22
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 10,
+          "recalled": 10,
+          "total": 12
+        },
+        "KEY": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        },
+        "REL": {
+          "in_pool": 11,
+          "recalled": 11,
+          "total": 12
+        },
+        "VAL": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        }
+      },
+      "candidate_count": 100,
+      "cartridge_tokens": 2040,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 32768,
+      "doc_tokens": 32768,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 47,
+      "facts_recalled": 47,
+      "is_calibrated": true,
+      "llm_recall_rate": 0.94,
+      "materialize_ms": 821.482519,
+      "max_spans": 96,
+      "mean_decode_tok_per_s": 49.492412833704485,
+      "mean_query_ms": 321.40352734,
+      "mean_ttft_ms": 68.87314054,
+      "missed": [
+        {
+          "category": "DATE",
+          "entity": "Cascade Broker",
+          "expected": "2028-01-27",
+          "got": "No information regarding \"Cascade Broker\" was found in the provided archive.",
+          "id": 3,
+          "in_pool": false
+        },
+        {
+          "category": "REL",
+          "entity": "Delta Vault",
+          "expected": "Thiago Mendonca",
+          "got": "Based on the provided archive, there is no entry for \"Delta Vault.\"",
+          "id": 4,
+          "in_pool": false
+        },
+        {
+          "category": "DATE",
+          "entity": "Solstice Bridge",
+          "expected": "2028-09-29",
+          "got": "No such record exists in the provided archive.",
+          "id": 19,
+          "in_pool": false
+        }
+      ],
+      "missed_sample_count": 3,
+      "n_facts": 50,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_micro_batches": 117,
+      "pool_budget": 2048,
+      "pool_retention_rate": 0.94,
+      "reduce_cpu_ms": 3810.4130120000013,
+      "retained_spans": 49,
+      "stage1_ms": 30013.96598,
+      "stage1_tok_per_s": 1091.7584174592312,
+      "stock_m9_1536_pool_retained": 22
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 12,
+          "recalled": 12,
+          "total": 12
+        },
+        "KEY": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        },
+        "REL": {
+          "in_pool": 12,
+          "recalled": 12,
+          "total": 12
+        },
+        "VAL": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        }
+      },
+      "candidate_count": 100,
+      "cartridge_tokens": 4095,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 32768,
+      "doc_tokens": 32768,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 50,
+      "facts_recalled": 50,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 1718.273846,
+      "max_spans": 192,
+      "mean_decode_tok_per_s": 45.972114371671616,
+      "mean_query_ms": 339.22733442,
+      "mean_ttft_ms": 72.95953653999999,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 50,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 40,
+      "num_micro_batches": 117,
+      "pool_budget": 4096,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 3810.4130120000013,
+      "retained_spans": 96,
+      "stage1_ms": 30013.96598,
+      "stage1_tok_per_s": 1091.7584174592312,
+      "stock_m9_1536_pool_retained": 22
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 2,
+          "recalled": 2,
+          "total": 2
+        },
+        "KEY": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        },
+        "REL": {
+          "in_pool": 2,
+          "recalled": 2,
+          "total": 2
+        },
+        "VAL": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        }
+      },
+      "candidate_count": 177,
+      "cartridge_tokens": 2044,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 65536,
+      "doc_tokens": 65536,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 10,
+      "facts_recalled": 10,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 822.762718,
+      "max_spans": 96,
+      "mean_decode_tok_per_s": 49.44064905296362,
+      "mean_query_ms": 324.9926568,
+      "mean_ttft_ms": 70.2116541,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 10,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_micro_batches": 235,
+      "pool_budget": 2048,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 7512.578391000001,
+      "retained_spans": 46,
+      "stage1_ms": 59753.437676,
+      "stage1_tok_per_s": 1096.7737179466508,
+      "stock_m9_1536_pool_retained": 10
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 2,
+          "recalled": 2,
+          "total": 2
+        },
+        "KEY": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        },
+        "REL": {
+          "in_pool": 2,
+          "recalled": 2,
+          "total": 2
+        },
+        "VAL": {
+          "in_pool": 3,
+          "recalled": 3,
+          "total": 3
+        }
+      },
+      "candidate_count": 177,
+      "cartridge_tokens": 4094,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 65536,
+      "doc_tokens": 65536,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 10,
+      "facts_recalled": 10,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 1721.840849,
+      "max_spans": 192,
+      "mean_decode_tok_per_s": 46.1778135384118,
+      "mean_query_ms": 345.2035026,
+      "mean_ttft_ms": 72.160127,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 10,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_micro_batches": 235,
+      "pool_budget": 4096,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 7512.578391000001,
+      "retained_spans": 93,
+      "stage1_ms": 59753.437676,
+      "stage1_tok_per_s": 1096.7737179466508,
+      "stock_m9_1536_pool_retained": 10
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "KEY": {
+          "in_pool": 7,
+          "recalled": 7,
+          "total": 7
+        },
+        "REL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "VAL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        }
+      },
+      "candidate_count": 133,
+      "cartridge_tokens": 2026,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 65536,
+      "doc_tokens": 65536,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 25,
+      "facts_recalled": 25,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 824.17288,
+      "max_spans": 96,
+      "mean_decode_tok_per_s": 49.224607217251915,
+      "mean_query_ms": 319.56438099999997,
+      "mean_ttft_ms": 71.06355888000002,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 25,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_micro_batches": 235,
+      "pool_budget": 2048,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 7970.357501999992,
+      "retained_spans": 49,
+      "stage1_ms": 60396.473294,
+      "stage1_tok_per_s": 1085.0964704674334,
+      "stock_m9_1536_pool_retained": 19
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "KEY": {
+          "in_pool": 7,
+          "recalled": 7,
+          "total": 7
+        },
+        "REL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        },
+        "VAL": {
+          "in_pool": 6,
+          "recalled": 6,
+          "total": 6
+        }
+      },
+      "candidate_count": 133,
+      "cartridge_tokens": 4067,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 65536,
+      "doc_tokens": 65536,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 25,
+      "facts_recalled": 25,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 1717.261133,
+      "max_spans": 192,
+      "mean_decode_tok_per_s": 45.59908094528712,
+      "mean_query_ms": 341.60813088000003,
+      "mean_ttft_ms": 73.84659932000001,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 25,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_micro_batches": 235,
+      "pool_budget": 4096,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 7970.357501999992,
+      "retained_spans": 94,
+      "stage1_ms": 60396.473294,
+      "stage1_tok_per_s": 1085.0964704674334,
+      "stock_m9_1536_pool_retained": 19
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 10,
+          "recalled": 10,
+          "total": 12
+        },
+        "KEY": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        },
+        "REL": {
+          "in_pool": 12,
+          "recalled": 12,
+          "total": 12
+        },
+        "VAL": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        }
+      },
+      "candidate_count": 91,
+      "cartridge_tokens": 2019,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 65536,
+      "doc_tokens": 65536,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 48,
+      "facts_recalled": 48,
+      "is_calibrated": true,
+      "llm_recall_rate": 0.96,
+      "materialize_ms": 815.701857,
+      "max_spans": 96,
+      "mean_decode_tok_per_s": 48.47785819433212,
+      "mean_query_ms": 326.21675348,
+      "mean_ttft_ms": 72.47763252000001,
+      "missed": [
+        {
+          "category": "DATE",
+          "entity": "Obsidian Relay",
+          "expected": "2028-06-02",
+          "got": "No record for Obsidian Relay was found in the provided archive.",
+          "id": 15,
+          "in_pool": false
+        },
+        {
+          "category": "DATE",
+          "entity": "Willow Tracker",
+          "expected": "2028-11-08",
+          "got": "No record for Willow Tracker was found in the provided archive.",
+          "id": 23,
+          "in_pool": false
+        }
+      ],
+      "missed_sample_count": 2,
+      "n_facts": 50,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_micro_batches": 235,
+      "pool_budget": 2048,
+      "pool_retention_rate": 0.96,
+      "reduce_cpu_ms": 7877.000798000004,
+      "retained_spans": 50,
+      "stage1_ms": 60926.246935,
+      "stage1_tok_per_s": 1075.6612018120527,
+      "stock_m9_1536_pool_retained": 24
+    },
+    {
+      "by_category": {
+        "DATE": {
+          "in_pool": 12,
+          "recalled": 12,
+          "total": 12
+        },
+        "KEY": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        },
+        "REL": {
+          "in_pool": 12,
+          "recalled": 12,
+          "total": 12
+        },
+        "VAL": {
+          "in_pool": 13,
+          "recalled": 13,
+          "total": 13
+        }
+      },
+      "candidate_count": 91,
+      "cartridge_tokens": 3842,
+      "cpu_fallback_ubatches": 0,
+      "doc_target_tokens": 65536,
+      "doc_tokens": 65536,
+      "fact_max_skel_freq": 1,
+      "facts_in_pool": 50,
+      "facts_recalled": 50,
+      "is_calibrated": true,
+      "llm_recall_rate": 1.0,
+      "materialize_ms": 1616.897541,
+      "max_spans": 192,
+      "mean_decode_tok_per_s": 46.78238874080409,
+      "mean_query_ms": 335.2428061400001,
+      "mean_ttft_ms": 73.58949969999999,
+      "missed": [],
+      "missed_sample_count": 0,
+      "n_facts": 50,
+      "noise_shed_ratio": 0.0,
+      "num_chunks": 79,
+      "num_micro_batches": 235,
+      "pool_budget": 4096,
+      "pool_retention_rate": 1.0,
+      "reduce_cpu_ms": 7877.000798000004,
+      "retained_spans": 91,
+      "stage1_ms": 60926.246935,
+      "stage1_tok_per_s": 1075.6612018120527,
+      "stock_m9_1536_pool_retained": 24
+    }
+  ],
+  "phase2_context_swap": {
+    "cartridge_source": "64K_x_50",
+    "summary_injected_from": "4K",
+    "present_context": {
+      "kv_bytes": 76051724,
+      "kv_mib": 72.5285758972168,
+      "materialize_ms": 1242.550352,
+      "p1_pos_tok_outside_swa": 516,
+      "p2_pos_tok_inside_swa": 2583,
+      "swap_in_ms": 80.194915,
+      "swap_out_ms": 148.366813,
+      "tokens": 2955
+    },
+    "target_cartridge_facts": [
+      {
+        "category": "KEY",
+        "entity": "Aurora Gateway",
+        "expected": "ORION-7419-KXV",
+        "id": 1
+      },
+      {
+        "category": "VAL",
+        "entity": "Boreal Ledger",
+        "expected": "197.800,00",
+        "id": 2
+      },
+      {
+        "category": "REL",
+        "entity": "Delta Vault",
+        "expected": "Thiago Mendonca",
+        "id": 4
+      }
+    ],
+    "cartridge_2k_swap": {
+      "cartridge_tokens": 2019,
+      "kv_bytes": 70649132,
+      "kv_mib": 67.37626266479492,
+      "kv_save_ms": 113.847049,
+      "label": "2K",
+      "path_a_extracted_matched": 3,
+      "path_a_filter_decode_tok_per_s": 56.003829026593614,
+      "path_a_filter_query_ms": 1168.856085,
+      "path_a_filter_ttft_ms": 97.500768,
+      "path_a_state_load_ms": 78.621681,
+      "path_a_summary": "- Aurora Gateway (KEY): ORION-7419-KXV\n- Boreal Ledger (VAL): R$ 197.800,00\n- Delta Vault (REL): Thiago Mendonca (badge B-3187)",
+      "path_b_extracted_matched": 3,
+      "path_b_filter_decode_tok_per_s": 53.14950134987243,
+      "path_b_filter_query_ms": 1220.475002,
+      "path_b_filter_ttft_ms": 91.583884,
+      "path_b_remat_ms": 862.470455,
+      "path_b_summary_matches_path_a": true,
+      "prep_materialize_ms": 865.968056,
+      "retained_spans": 50
+    },
+    "cartridge_4k_swap": {
+      "cartridge_tokens": 3842,
+      "kv_bytes": 81171488,
+      "kv_mib": 77.41116333007812,
+      "kv_save_ms": 147.624699,
+      "label": "4K",
+      "path_a_extracted_matched": 3,
+      "path_a_filter_decode_tok_per_s": 55.19040896216299,
+      "path_a_filter_query_ms": 1178.01612,
+      "path_a_filter_ttft_ms": 90.870706,
+      "path_a_state_load_ms": 85.959822,
+      "path_a_summary": "- Aurora Gateway (KEY): ORION-7419-KXV\n- Boreal Ledger (VAL): R$ 197.800,00\n- Delta Vault (REL): Thiago Mendonca (badge B-3187)",
+      "path_b_extracted_matched": 3,
+      "path_b_filter_decode_tok_per_s": 51.02075025392496,
+      "path_b_filter_query_ms": 1267.584134,
+      "path_b_filter_ttft_ms": 91.592019,
+      "path_b_remat_ms": 1621.679791,
+      "path_b_summary_matches_path_a": true,
+      "prep_materialize_ms": 1620.37779,
+      "retained_spans": 91
+    },
+    "swa_invariance": {
+      "after_output": "Codename: PROJETO-SOLSTICIO-77\nTelemetry Port: 8742\nAlert Channel: #ops-aurora",
+      "after_top1_id": 100,
+      "after_top1_logit": 25.50380516052246,
+      "after_top8_hash": 1608517957948552075,
+      "baseline_repeat_max_logit_diff": 0.0,
+      "baseline_repeat_top8_match": true,
+      "before_output": "Codename: PROJETO-SOLSTICIO-77\nTelemetry Port: 8742\nAlert Channel: #ops-aurora",
+      "before_top1_id": 100,
+      "before_top1_logit": 25.144250869750977,
+      "before_top8_hash": 11039206167011731992,
+      "generated_tokens_exact_match": true,
+      "max_logit_diff": 0.3595542907714844,
+      "pass": false,
+      "short_context_kv_mib": 51.92530822753906,
+      "short_context_tokens": 859,
+      "short_swap_gen_exact": true,
+      "short_swap_max_logit_diff": 0.0,
+      "short_swap_top8_match": true,
+      "top1_match": true,
+      "top8_checksum_match": false
+    },
+    "injection_and_final_queries": {
+      "active_kv_tokens_after": 3021,
+      "final_q1_decode_tok_per_s": 55.13117057527356,
+      "final_q1_hit_channel": true,
+      "final_q1_hit_codename": true,
+      "final_q1_hit_port": true,
+      "final_q1_output": "Based on the active session context provided, here are the requested details:\n\n*   **Deployment Codename:** PROJETO-SOLSTICIO-77\n*   **Local Telemetry Server Port:** 8742\n*   **Alert Channel:** #ops-aurora",
+      "final_q1_present_matched": 3,
+      "final_q1_present_total": 3,
+      "final_q1_ttft_ms": 70.41612,
+      "final_q2_cartridge_matched": 3,
+      "final_q2_cartridge_total": 3,
+      "final_q2_decode_tok_per_s": 55.398586001172646,
+      "final_q2_output": "Based on the provided Cartridge Retrieval Summary, the exact values are:\n\n*   **Aurora Gateway:** ORION-7419-KXV\n*   **Boreal Ledger:** R$ 197.800,00\n*   **Delta Vault:** Thiago Mendonca (badge B-3187)",
+      "final_q2_ttft_ms": 84.501666,
+      "inject_append_ms": 101.675501,
+      "inject_tokens": 66
+    },
+    "roundtrip_total_ms": {
+      "cart_2k_path_a_state_seq": 1577.71,
+      "cart_2k_path_b_remat": 2413.18,
+      "cart_4k_path_a_state_seq": 1594.21,
+      "cart_4k_path_b_remat": 3219.5
+    },
+    "note_final_q1_fix": "Run 1 truncated Final Q1 at max_new_tokens=48 ('Local Telemetry Server Port: 8', 1/3). Run A bumped Final Q1 to max_new_tokens=96, yielding 3/3."
+  },
+  "phase2_swa_swap_ablation": {
+    "runs": [
+      {
+        "run": "RunA_q4_0_fa_rot_on",
+        "kv_cache_type": "q4_0",
+        "attn_rotation_enabled": true,
+        "kv_buffer_total_mib": 495.0,
+        "baseline_repeat_max_logit_diff": 0.0,
+        "baseline_repeat_top8_match": true,
+        "short_context_tokens": 859,
+        "short_context_kv_mib": 51.93,
+        "short_swap_max_logit_diff": 0.0,
+        "short_swap_top8_match": true,
+        "short_swap_gen_exact": true,
+        "full_context_tokens": 2955,
+        "full_context_kv_mib": 72.53,
+        "swap_out_ms": 144.1,
+        "swap_in_ms": 81.23,
+        "full_swap_max_logit_diff": 0.3595542907714844,
+        "full_swap_top1_match": true,
+        "full_swap_top8_match": false,
+        "full_swap_gen_exact": true,
+        "final_q1_present_matched": "3/3",
+        "final_q2_cartridge_matched": "3/3",
+        "cart_4k_roundtrip_path_a_ms": 1594.17,
+        "cart_4k_roundtrip_path_b_ms": 3166.84
+      },
+      {
+        "run": "RunB_f16_fa",
+        "kv_cache_type": "f16",
+        "attn_rotation_enabled": false,
+        "kv_buffer_total_mib": 1760.0,
+        "baseline_repeat_max_logit_diff": 0.0,
+        "baseline_repeat_top8_match": true,
+        "short_context_tokens": 859,
+        "short_context_kv_mib": 184.57,
+        "short_swap_max_logit_diff": 0.0,
+        "short_swap_top8_match": true,
+        "short_swap_gen_exact": true,
+        "full_context_tokens": 2955,
+        "full_context_kv_mib": 257.76,
+        "swap_out_ms": 448.34,
+        "swap_in_ms": 284.98,
+        "full_swap_max_logit_diff": 0.0027217864990234375,
+        "full_swap_top1_match": true,
+        "full_swap_top8_match": false,
+        "full_swap_gen_exact": true,
+        "final_q1_present_matched": "3/3",
+        "final_q2_cartridge_matched": "3/3",
+        "cart_4k_roundtrip_path_a_ms": 2231.25,
+        "cart_4k_roundtrip_path_b_ms": 3416.29
+      },
+      {
+        "run": "RunC_q4_0_fa_rot_off",
+        "kv_cache_type": "q4_0",
+        "attn_rotation_enabled": false,
+        "kv_buffer_total_mib": 495.0,
+        "baseline_repeat_max_logit_diff": 0.0,
+        "baseline_repeat_top8_match": true,
+        "short_context_tokens": 859,
+        "short_context_kv_mib": 51.93,
+        "short_swap_max_logit_diff": 0.0,
+        "short_swap_top8_match": true,
+        "short_swap_gen_exact": true,
+        "full_context_tokens": 2955,
+        "full_context_kv_mib": 72.53,
+        "swap_out_ms": 144.26,
+        "swap_in_ms": 80.1,
+        "full_swap_max_logit_diff": 0.263427734375,
+        "full_swap_top1_match": true,
+        "full_swap_top8_match": false,
+        "full_swap_gen_exact": false,
+        "final_q1_present_matched": "3/3",
+        "final_q2_cartridge_matched": "3/3",
+        "cart_4k_roundtrip_path_a_ms": 1555.52,
+        "cart_4k_roundtrip_path_b_ms": 3133.84
+      }
+    ],
+    "root_cause_finding": "Baseline repeat (no swap) and short-context swap (< n_swa=1024, zero SWA cell pruning) are both strictly bit-exact (max_logit_diff=0.00000000, top8_match=true, gen_exact=true) across q4_0+rot, f16, and q4_0+no_rot. Logit divergence only appears when n_tokens > n_swa=1024, where llama_kv_cache::state_write prunes kv_swa down to the last 1024 cells and state_read shifts those cells to indices [0..1023]: f16 drops to 0.00272179 (132x smaller than q4_0+rot 0.35955429), while q4_0+no_rot is 0.26342773. All three runs preserve top1=100, Final Q1=3/3, and Final Q2=3/3."
+  }
+}

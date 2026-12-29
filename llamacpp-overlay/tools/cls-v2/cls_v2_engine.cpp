@@ -947,4 +947,60 @@ double CLSV2Engine::append_session_kv(const std::vector<int32_t> & delta_tokens)
     return elapsed_ms(t0);
 }
 
+CLSRawSalienceResult CLSV2Engine::compute_raw_salience(
+    const std::vector<int32_t> & tokens,
+    bool clear_all_memory) {
+    CLSRawSalienceResult res;
+    if (tokens.empty()) {
+        return res;
+    }
+    const auto t0 = Clock::now();
+    run_stage1_chunked_on_seq(
+        /*seq_id=*/clear_all_memory ? 0 : 1,
+        /*clear_all_memory=*/clear_all_memory,
+        tokens,
+        /*force_cpu_reduce=*/false,
+        res.raw,
+        res.num_chunks,
+        res.num_micro_batches,
+        res.num_logits_rows,
+        res.reduce_cpu_ms,
+        res.reduce_gpu_ms,
+        res.gpu_reduce_ubatches,
+        res.cpu_fallback_ubatches);
+    res.stage1_ms = elapsed_ms(t0);
+    return res;
+}
+
+CLSSessionKVSnapshot CLSV2Engine::save_session_kv_state() {
+    CLSSessionKVSnapshot snap;
+    llama_synchronize(ctx_);
+    const auto t0 = Clock::now();
+    const size_t sz = llama_state_seq_get_size(ctx_, /*seq_id=*/0);
+    snap.state_bytes.resize(sz);
+    const size_t written = llama_state_seq_get_data(ctx_, snap.state_bytes.data(), sz, /*seq_id=*/0);
+    if (written == 0) {
+        throw std::runtime_error("llama_state_seq_get_data returned 0 bytes for seq_id=0");
+    }
+    snap.state_bytes.resize(written);
+    snap.prefix_tokens = packed_.tokens;
+    snap.elapsed_ms = elapsed_ms(t0);
+    return snap;
+}
+
+double CLSV2Engine::restore_session_kv_state(const CLSSessionKVSnapshot & snap) {
+    const auto t0 = Clock::now();
+    llama_memory_t mem = llama_get_memory(ctx_);
+    llama_memory_clear(mem, false);
+    const size_t nread = llama_state_seq_set_data(
+        ctx_, snap.state_bytes.data(), snap.state_bytes.size(), /*dest_seq_id=*/0);
+    if (nread == 0) {
+        throw std::runtime_error("llama_state_seq_set_data returned 0 bytes for seq_id=0");
+    }
+    llama_synchronize(ctx_);
+    packed_.tokens = snap.prefix_tokens;
+    session_materialized_ = true;
+    return elapsed_ms(t0);
+}
+
 } // namespace cls_v2

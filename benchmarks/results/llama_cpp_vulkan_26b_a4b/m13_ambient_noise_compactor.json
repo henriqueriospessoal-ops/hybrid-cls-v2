@@ -1,0 +1,278 @@
+{
+  "backend": "llama.cpp-vulkan-radv-gfx1200",
+  "compactor": {
+    "blocks_by_type": {
+      "base64": 9,
+      "hex_dump": 9,
+      "lockfile": 9,
+      "minified_json": 9
+    },
+    "blocks_total": 36,
+    "byte_reduction_pct": 13.660527155884353,
+    "bytes_shed_by_type": {
+      "base64": 7951,
+      "hex_dump": 6615,
+      "lockfile": 6770,
+      "minified_json": 9770
+    },
+    "elapsed_ms": 1.133182,
+    "facts_survived_verbatim": 25,
+    "false_positives_on_facts": 0,
+    "input_bytes": 216141,
+    "output_bytes": 186615,
+    "token_reduction_pct": 38.589010743478504,
+    "tokens_after": 32982,
+    "tokens_before": 53707
+  },
+  "comparison": {
+    "facts_in_pool_delta": 4,
+    "facts_recalled_delta": 4,
+    "noise_wasted_spans_delta": -24,
+    "noise_wasted_tokens_delta": -1269,
+    "stage1_speedup": 1.6147904379396076,
+    "stage1_time_saved_ms": 18566.697339000002,
+    "total_ingest_speedup": 1.6147298491903872,
+    "total_time_saved_ms": 18565.564157
+  },
+  "control_no_compactor": {
+    "by_category": {
+      "DATE": {
+        "in_pool": 2,
+        "recalled": 2,
+        "total": 6
+      },
+      "KEY": {
+        "in_pool": 7,
+        "recalled": 7,
+        "total": 7
+      },
+      "REL": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      },
+      "VAL": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      }
+    },
+    "candidates": 94,
+    "cartridge_tokens": 2046,
+    "cpu_fallback_ubatches": 0,
+    "facts_in_pool": 21,
+    "facts_recalled": 21,
+    "is_calibrated": true,
+    "llm_recall_rate": 0.84,
+    "materialize_ms": 824.963655,
+    "mean_decode_tok_per_s": 49.439899353076555,
+    "mean_ttft_ms": 70.49231712,
+    "missed": [
+      {
+        "category": "DATE",
+        "entity": "Cascade Broker",
+        "expected": "2028-01-27",
+        "got": "No information regarding a \"Cascade Broker\" is present in the provided archive.",
+        "id": 3,
+        "in_pool": false
+      },
+      {
+        "category": "DATE",
+        "entity": "Granite Index",
+        "expected": "2028-02-09",
+        "got": "No information regarding a scheduled date for \"Granite Index\" is present in the ",
+        "id": 7,
+        "in_pool": false
+      },
+      {
+        "category": "DATE",
+        "entity": "Obsidian Relay",
+        "expected": "2028-06-02",
+        "got": "No information regarding \"Obsidian Relay\" was found in the provided archive.",
+        "id": 15,
+        "in_pool": false
+      },
+      {
+        "category": "DATE",
+        "entity": "Solstice Bridge",
+        "expected": "2028-09-29",
+        "got": "No information regarding \"Solstice Bridge\" was found in the provided archive.",
+        "id": 19,
+        "in_pool": false
+      }
+    ],
+    "name": "control_no_compactor",
+    "noise_wasted_spans": 24,
+    "noise_wasted_tokens": 1269,
+    "num_chunks": 65,
+    "num_micro_batches": 192,
+    "pool_retention_rate": 0.84,
+    "reduce_cpu_ms": 5963.3122319999975,
+    "retained_spans": 45,
+    "stage1_ms": 48766.739814,
+    "stage1_noise_shed_ratio": 0.0,
+    "stage1_tok_per_s": 1101.3038846730892,
+    "stock_m9_1536_retained": 15,
+    "tokens": 53707
+  },
+  "devices": "Vulkan1,Vulkan0",
+  "experiment": "m13_ambient_noise_compactor",
+  "flash_attn": "on",
+  "hostile_document": {
+    "fact_max_skel_freq": 1,
+    "injected_noise_blocks": 36,
+    "n_facts": 25,
+    "raw_bytes": 216141,
+    "raw_noise_pct": 40.46213715158173,
+    "raw_noise_ratio": 0.4046213715158173,
+    "raw_noise_tokens": 21731,
+    "raw_tokens": 53707
+  },
+  "kv_cache_type": "q4_0",
+  "llama_cpp_base_commit": "244df00",
+  "main_gpu": 1,
+  "max_spans": 64,
+  "micro_batch": 512,
+  "model_file": "gemma-4-26B-A4B-it-Q4_0.gguf",
+  "n_ctx": 8192,
+  "pool_budget": 2048,
+  "tensor_split": "70,30",
+  "treatment_naive_no_marker_mask": {
+    "by_category": {
+      "DATE": {
+        "in_pool": 5,
+        "recalled": 5,
+        "total": 6
+      },
+      "KEY": {
+        "in_pool": 7,
+        "recalled": 7,
+        "total": 7
+      },
+      "REL": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      },
+      "VAL": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      }
+    },
+    "candidates": 59,
+    "cartridge_tokens": 2043,
+    "cpu_fallback_ubatches": 0,
+    "facts_in_pool": 24,
+    "facts_recalled": 24,
+    "is_calibrated": true,
+    "llm_recall_rate": 0.96,
+    "materialize_ms": 867.597846,
+    "mean_decode_tok_per_s": 49.33388286484212,
+    "mean_ttft_ms": 70.41862911999999,
+    "missed": [
+      {
+        "category": "DATE",
+        "entity": "Solstice Bridge",
+        "expected": "2028-09-29",
+        "got": "The provided text does not contain a scheduled date for \"Solstice Bridge.\"",
+        "id": 19,
+        "in_pool": false
+      }
+    ],
+    "name": "treatment_naive_no_marker_mask",
+    "noise_wasted_spans": 28,
+    "noise_wasted_tokens": 1171,
+    "num_chunks": 40,
+    "num_micro_batches": 118,
+    "pool_retention_rate": 0.96,
+    "reduce_cpu_ms": 3829.8800279999996,
+    "retained_spans": 52,
+    "stage1_ms": 30200.042475,
+    "stage1_noise_shed_ratio": 0.0,
+    "stage1_tok_per_s": 1092.1176692815231,
+    "stock_m9_1536_retained": 17,
+    "tokens": 32982
+  },
+  "treatment_with_compactor": {
+    "by_category": {
+      "DATE": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      },
+      "KEY": {
+        "in_pool": 7,
+        "recalled": 7,
+        "total": 7
+      },
+      "REL": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      },
+      "VAL": {
+        "in_pool": 6,
+        "recalled": 6,
+        "total": 6
+      }
+    },
+    "candidates": 41,
+    "cartridge_tokens": 1398,
+    "cpu_fallback_ubatches": 0,
+    "facts_in_pool": 25,
+    "facts_recalled": 25,
+    "is_calibrated": true,
+    "llm_recall_rate": 1.0,
+    "materialize_ms": 624.51593,
+    "mean_decode_tok_per_s": 51.79700840021335,
+    "mean_ttft_ms": 68.5822526,
+    "missed": [],
+    "name": "treatment_with_compactor",
+    "noise_wasted_spans": 0,
+    "noise_wasted_tokens": 0,
+    "num_chunks": 40,
+    "num_micro_batches": 118,
+    "pool_retention_rate": 1.0,
+    "reduce_cpu_ms": 3829.8800279999996,
+    "retained_spans": 41,
+    "stage1_ms": 30200.042475,
+    "stage1_noise_shed_ratio": 0.028439754620194435,
+    "stage1_tok_per_s": 1092.1176692815231,
+    "stock_m9_1536_retained": 22,
+    "tokens": 32982
+  },
+  "unit_tests": "13/13 PASS",
+  "src_ggml_include_diff_lines": 0,
+  "gpu_topology": {
+    "Vulkan1": "0000:06:00.0 (70%, layers 0..21)",
+    "Vulkan0": "0000:0b:00.0 (30%, layers 22..30 incl. output.weight, PCIe 4.0 x16)"
+  },
+  "vram_q4_0_fa_on_nctx8192": {
+    "model_mib": {
+      "Vulkan1_70pct": 9658.6,
+      "Vulkan0_30pct_output_x16": 4267.26
+    },
+    "kv_q4_0_mib": {
+      "Vulkan1": 369.0,
+      "Vulkan0": 126.0,
+      "total": 495.0
+    },
+    "rotation_mib": {
+      "Vulkan1": 8.1,
+      "Vulkan0": 3.62,
+      "total": 11.72
+    },
+    "compute_mib": {
+      "Vulkan1": 229.09,
+      "Vulkan0": 603.58,
+      "Vulkan_Host": 119.16
+    },
+    "total_gpu_mib": {
+      "Vulkan1": 10264.79,
+      "Vulkan0": 5000.46
+    },
+    "total_gpu_gib": 14.91
+  },
+  "note_marker_masking": "Without build_noise_marker_token_mask(), Stage 1 v2 treats the 8-hex sha256 digest inside [noise_shed: <type> <bytes>B sha256=<8-hex>] markers as high-surprisal content, wasting 28 spans (1171 tok) and retaining 24/25 facts. Masking marker tokens as is_noise=1 eliminates 100% of wasted slots (0 spans, 0 tok), reaches 25/25 recall, boosts stock m9 (1536 tok / 24 spans) from 15/25 to 22/25, and cuts materialize_ms by 24.3%."
+}

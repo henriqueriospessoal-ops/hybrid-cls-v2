@@ -101,6 +101,24 @@ struct CLSChunkSalienceResult {
     int cpu_fallback_ubatches = 0;
 };
 
+struct CLSRawSalienceResult {
+    std::vector<PerTokenRawSalience> raw;
+    double stage1_ms = 0.0;
+    double reduce_cpu_ms = 0.0;
+    double reduce_gpu_ms = 0.0;
+    int num_chunks = 0;
+    int num_micro_batches = 0;
+    int num_logits_rows = 0;
+    int gpu_reduce_ubatches = 0;
+    int cpu_fallback_ubatches = 0;
+};
+
+struct CLSSessionKVSnapshot {
+    std::vector<uint8_t> state_bytes;
+    std::vector<int32_t> prefix_tokens;
+    double elapsed_ms = 0.0;
+};
+
 class CLSV2Engine {
 public:
     explicit CLSV2Engine(const CLSV2EngineConfig & cfg);
@@ -157,6 +175,9 @@ public:
 
     double reset_session_kv(const std::vector<int32_t> & prefix_tokens);
     double append_session_kv(const std::vector<int32_t> & delta_tokens);
+    CLSRawSalienceResult compute_raw_salience(const std::vector<int32_t> & tokens, bool clear_all_memory = true);
+    CLSSessionKVSnapshot save_session_kv_state();
+    double restore_session_kv_state(const CLSSessionKVSnapshot & snap);
     int active_kv_tokens() const { return static_cast<int>(packed_.tokens.size()); }
 
     bool gpu_reduce_active() const;
