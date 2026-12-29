@@ -58,6 +58,22 @@
 
 ---
 
+## Architecture Pattern: RAG as a Cartridge Router (`m12`–`m13`)
+
+Vector RAG remains essential for large-scale indexing, but individual retrieved chunks are narrow and fragmented — while feeding massive raw documents directly to an LLM hits VRAM and latency ceilings. With **CLS-v2 (`m12` + `m13`)**, RAG acts as a **cartridge router**: instead of returning isolated snippets, it selects a cohesive **`32K–64K` token cartridge** that is already pre-filtered (`AmbientNoiseCompactor`, **`1.13 ms`**, **`0` noise-wasted spans**) and compacted into **`2K–4K` tokens** (**`48/50` to `50/50`** facts preserved with **`100%` pool→LLM conversion**).
+
+At query time, the engine performs **RAM Context Swap** (`llama_state_seq_get_data` / `set_data` over `q4_0` KV): it snapshots the active session (**`~72.5 MiB`**), loads the target cartridge (**`85.96 ms`**, **`18.9×`** faster than token rematerialization), extracts only the relevant facts (**`3/3`**), and restores the original conversation while injecting the filtered summary — **`~1.59 s`** full round-trip, zero SSD wear, and an intact `Hot Tail`.
+
+```text
+Active Session (Hot Tail) ──[Swap Out: 72.5 MiB q4_0]──▶ RAM Snapshot
+                                                             │
+RAG Router ──▶ 32K–64K Cartridge (2K–4K KV, 85.96 ms) ──▶ Filter (3/3)
+                                                             │
+Active Session (Restored) ◀──[Swap In + Inject Summary: ~1.59 s total]
+```
+
+---
+
 ## Repository Structure & Quick Links
 
 ```text

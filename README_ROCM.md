@@ -131,6 +131,22 @@ Ambos validados no `llama.cpp` Vulkan (`gemma-4-26B-A4B-it-Q4_0.gguf`, `Vulkan1,
 
 ---
 
+## Padrão Arquitetural: RAG como Roteador de Cartuchos (`m12`–`m13`)
+
+O RAG vetorial continua essencial para indexação em larga escala, mas tem um limite prático de tamanho por bloco (*chunk*) recuperado — enquanto a LLM pura esbarra em custo e VRAM para digerir documentos massivos de uma só vez. Com o **CLS-v2 (`m12` + `m13`)**, o RAG atua como **roteador de cartuchos**: em vez de retornar apenas fragmentos isolados, ele aponta para um **cartucho coeso de `32K–64K` tokens** já pré-filtrado (`AmbientNoiseCompactor`, **`1,13 ms`**, **`0` spans desperdiçados com ruído**) e compactado em **`2K–4K` tokens** (**`48/50` a `50/50`** fatos preservados com **`100%` de conversão pool → LLM**).
+
+Na hora da consulta, o motor faz **Swap de Contexto via RAM** (`llama_state_seq_get_data` / `set_data` em KV `q4_0`): salva a sessão ativa (**`~72,5 MiB`**), carrega o cartucho (**`85,96 ms`**, **`18,9×`** mais rápido que rematerializar tokens), extrai apenas os fatos relevantes (**`3/3`**) e restaura a conversa original injetando o resumo filtrado — tudo em **`~1,59 s`** de round-trip, sem desgastar SSD e sem poluir a `Hot Tail`.
+
+```text
+Sessão Ativa (Hot Tail) ──[Swap Out: 72,5 MiB q4_0]──▶ Snapshot em RAM
+                                                            │
+Roteador RAG ──▶ Cartucho 32K–64K (2K–4K KV, 85,96 ms) ──▶ Filtro (3/3)
+                                                            │
+Sessão Ativa (Restaurada) ◀──[Swap In + Injeção do Resumo: ~1,59 s total]
+```
+
+---
+
 ## Divergência do Upstream & Roadmap (`m14+`)
 
 Enquanto o upstream [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) evoluiu para **`HKV-CUDA-L4 v1.3.1`** (`vLLM v1 0.36.0rc1` + CUDA/Triton + `MXFP4` Marlin / `DFlash 2` / `ReplaySSM` + NVMe L4 `O_DIRECT` em L40S 48 GB com `Qwen4-35B-A3B-TableFree`), este fork (`rocm-gemma4`) mantém foco 100% em **`llama.cpp` nativo (Vulkan + ROCm/HIP `gfx1200`)**, **0 alterações em `ggml/`**, **sem desgaste de SSD** e **Gemma 4** validado até o marco **`m13`** (veja tabela comparativa completa em [README.md](README.md)).
