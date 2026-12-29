@@ -119,6 +119,18 @@ Com as novas flags opcionais (`--tensor-split`, `--main-gpu`, `--kv-q4`, `--fa o
 
 ---
 
+## Divergência do Upstream & Roadmap (`m12+`)
+
+Enquanto o upstream [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) evoluiu para **`HKV-CUDA-L4 v1.3.1`** (`vLLM v1 0.36.0rc1` + CUDA/Triton + `MXFP4` Marlin / `DFlash 2` / `ReplaySSM` + NVMe L4 `O_DIRECT` em L40S 48 GB com `Qwen4-35B-A3B-TableFree`), este fork (`rocm-gemma4`) mantém foco 100% em **`llama.cpp` nativo (Vulkan + ROCm/HIP `gfx1200`)**, **0 alterações em `ggml/`**, **sem desgaste de SSD** e **Gemma 4** validado até o marco **`m11`** (veja tabela comparativa completa em [README.md](README.md)).
+
+### Roadmap (`m12+` — Ideias portáveis para `llama.cpp` Vulkan/ROCm)
+
+1. **`AmbientNoiseCompactor` (pré-Stage 1 em C++):** substituir blobs de alta entropia (base64, hex dumps, JSON minificado, lockfiles) por marcadores curtos com hash antes do cálculo de surpresa, evitando desperdício de slots no `ColdSpanPool`.
+2. **Invalidação por `source_id` (`update_diff` no `ColdSpanPool`):** atualizar apenas spans de arquivos modificados sem reingerir o documento inteiro.
+3. **Persistência de cartuchos de sessão (`ColdSpanPool` em disco):** salvar e recarregar pools compactados entre sessões.
+
+---
+
 ## Quickstart (ROCm)
 
 ```bash

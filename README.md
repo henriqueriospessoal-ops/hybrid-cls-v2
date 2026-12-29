@@ -5,20 +5,20 @@
 [![GPU: AMD RDNA4 gfx1200](https://img.shields.io/badge/GPU-AMD%20RDNA4%20gfx1200-ED1C24.svg)](README_ROCM.md)
 [![Models: Gemma 4](https://img.shields.io/badge/Models-Gemma%204%20(E4B%20%7C%2012B%20%7C%2026B--A4B)-4285F4.svg)](RELATORIO_TESTES_GEMMA4_ROCM.md)
 
-> **Fork Divergence Notice:** This repository forked from [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) (`v0.5.0`) and follows an **independent direction** focused on **native `llama.cpp` inference (ROCm/HIP + Vulkan)** for AMD GPUs and **Gemma 4** models (text + multimodal vision). While upstream (`v0.6.1+`) pivoted to a CUDA/Triton stack with NVMe SSD KV-cache paging targeting Qwen 35B, this fork keeps everything **100% in-memory** via forward-only Stage 1 compression (`ttt_steps=0`, `--gpu-reduce`), a bounded `ColdSpanPool`, and zero SSD wear.
+> **Fork Divergence Notice:** This repository forked from [`Symbolia-Assurance/hybrid-cls-v2`](https://github.com/Symbolia-Assurance/hybrid-cls-v2) (`v0.5.0`) and follows an **independent direction** focused on **native `llama.cpp` inference (Vulkan + ROCm/HIP `gfx1200`)** for AMD GPUs and **Gemma 4** models (text + multimodal vision). While upstream evolved into **`HKV-CUDA-L4 v1.3.1`** (`vLLM v1` + CUDA/Triton + NVMe L4 `O_DIRECT` on NVIDIA L40S 48 GB for `Qwen4-35B-A3B-TableFree`), this fork keeps everything **100% in RAM/VRAM** via forward-only Stage 1 compression (`ttt_steps=0`, `--gpu-reduce`), a bounded `ColdSpanPool`, and zero SSD wear — validated through **`m11`**.
 >
 > **Documentação em Português:** [README_ROCM.md](README_ROCM.md) · [RELATORIO_TESTES_GEMMA4_ROCM.md](RELATORIO_TESTES_GEMMA4_ROCM.md) · [llamacpp-overlay/README.md](llamacpp-overlay/README.md) · [llamacpp-overlay/PERSONA_HYBRID_MODE.md](llamacpp-overlay/PERSONA_HYBRID_MODE.md)
 
 ---
 
-## Upstream (`v0.6.1+`) vs. This Fork (`rocm-gemma4`)
+## Upstream (`HKV-CUDA-L4 v1.3.1`) vs. This Fork (`rocm-gemma4`)
 
-| Dimension | Upstream (`Symbolia-Assurance/hybrid-cls-v2` `v0.6.1+`) | This Fork (`rocm-gemma4`) |
+| Dimension | Upstream (`Symbolia-Assurance/hybrid-cls-v2` — `HKV-CUDA-L4 v1.3.1`) | This Fork (`rocm-gemma4`) |
 | :--- | :--- | :--- |
-| **Backend** | CUDA + Triton (PyTorch) | **Native `llama.cpp`** (ROCm/HIP `gfx1200` + Vulkan) |
-| **KV-Cache Strategy** | NVMe paging (`int8` offload to SSD) | **In-memory compression** via Stage 1 `--gpu-reduce` + `ColdSpanPool` (**Burst-Aware `4K/2K`**, zero SSD wear) |
-| **Validated Models** | Qwen 35B | **Gemma 4** (`E4B`, `12B`, `26B-A4B`, text + vision `mmproj`) |
-| **Integration** | Python / CUDA stack | **C++/HIP overlay** (`llamacpp-overlay/`) + shared library `libcls_v2.so` (`extern "C"` ABI) |
+| **Stack / Backend** | `vLLM v1 (0.36.0rc1)` + CUDA/Triton (`MXFP4` Marlin, `DFlash 2`, `ReplaySSM`, 1-token static-prefix priming) on NVIDIA L40S 48 GB | **Native `llama.cpp`** (Vulkan + ROCm/HIP `gfx1200`), **`0` changes to `ggml/`** |
+| **KV-Cache Strategy** | NVMe L4 `O_DIRECT` paging on SSD | **100% RAM/VRAM in-memory compression** via Stage 1 `--gpu-reduce` + `ColdSpanPool` (**Burst-Aware `4K/2K`**, zero SSD wear) |
+| **Validated Models** | `Qwen4-35B-A3B-TableFree` | **Gemma 4** (`E4B`, `12B`, `26B-A4B`, text + vision `mmproj` + Dehydration A/B, **`m1`–`m11`**) |
+| **Integration** | Python / vLLM / CUDA stack | **C++/HIP overlay** (`llamacpp-overlay/`) + shared library `libcls_v2.so` (`extern "C"` ABI) |
 | **License** | MIT | **MIT** ([`LICENSE`](LICENSE)) |
 
 ---
@@ -82,6 +82,16 @@
 ```
 
 For full Vulkan and ROCm/HIP build commands (including asymmetric multi-GPU `output.weight` placement and `--jinja` usage with `llama-mtmd-cli`), see [`llamacpp-overlay/README.md`](llamacpp-overlay/README.md) and [`llamacpp-overlay/PERSONA_HYBRID_MODE.md`](llamacpp-overlay/PERSONA_HYBRID_MODE.md).
+
+---
+
+## Roadmap (`m12+` — Portable Ideas for `llama.cpp` Vulkan/ROCm)
+
+Three high-impact additions suited for consumer AMD GPUs (RAM/VRAM-only, zero SSD paging):
+
+1. **`AmbientNoiseCompactor` (pre-Stage 1 in C++):** Replace high-entropy blobs (base64, hex dumps, minified JSON, lockfiles) with short hashed markers before surprisal calculation, preventing wasted slots in `ColdSpanPool`.
+2. **Per-`source_id` Invalidation (`update_diff` in `ColdSpanPool`):** Update only the spans belonging to modified files without re-ingesting the entire document.
+3. **Session Cartridge Persistence (`ColdSpanPool` on disk):** Save and reload compacted span pools across sessions.
 
 ---
 
